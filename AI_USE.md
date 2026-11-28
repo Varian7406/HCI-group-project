@@ -5,5 +5,6 @@ This project used AI tools for planning and drafting.
 | Date       | Tool            | Purpose          | Human revision |
 |------------|-----------------|------------------|----------------|
 | 2026-11-10 | Claude / Qwen   | Planning & draft | Reviewed, tested |
+AI USE 28/11 Claude/Thaura 
 
 Every contributor can explain every function they commit.

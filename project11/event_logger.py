@@ -13,6 +13,7 @@ FIELDS = [
     "event_number", "elapsed_ms", "event_type",
     "step_id", "component_id", "outcome",
     "x_source", "y_source",
+    "duration_ms", "mistakes", "details",
 ]
 
 

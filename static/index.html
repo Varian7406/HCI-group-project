@@ -842,19 +842,29 @@
 
         scene.add(deskEdge);
 
-        // Dark desk mat under the PC.
-        const deskMat = new THREE.Mesh(
-            new THREE.BoxGeometry(6.4, 0.03, 5.0),
-            new THREE.MeshStandardMaterial({
-                color: 0x14181f,
-                roughness: 0.85
-            })
+        // Desk apron and sturdy legs make the support read as a
+        // real workstation rather than a floating tabletop.
+        const deskApron = new THREE.Mesh(
+            new THREE.BoxGeometry(9.8, 0.42, 0.18),
+            woodDarkMat
         );
+        deskApron.position.set(0, -2.76, 3.05);
+        deskApron.castShadow = true;
+        scene.add(deskApron);
 
-        deskMat.position.set(0, -2.32, 0.1);
-        deskMat.receiveShadow = true;
+        for (const x of [-4.65, 4.65]) {
+            const deskLeg = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 2.5, 0.22),
+                woodDarkMat
+            );
+            deskLeg.position.set(x, -3.95, 3.05);
+            deskLeg.castShadow = true;
+            scene.add(deskLeg);
+        }
 
-        scene.add(deskMat);
+        // The room already has a detailed back wall, window, poster
+        // and shelf; keep those existing environment elements.
+        // The PC sits directly on the wooden desktop: no desk mat.
 
         // Mug on the desk.
         const mug = new THREE.Mesh(
@@ -3810,41 +3820,52 @@
         );
 
 
-        // Individually removable retaining pins. The glass remains locked
-        // until all four pins have been removed one by one.
-        const GLASS_PIN_IDS = [];
-        const removedGlassPins = new Set();
+        // Four hex bolts mounted on the case frame around the glass
+        // panel. They can be removed in any order, but only while the
+        // glass is still in: the glass stays locked until all four
+        // bolts are out, and once the glass has been removed the bolts
+        // can only go back in again (after the glass is reinstated).
+        const CASE_BOLT_IDS = [];
+        const removedCaseBolts = new Set();
+
+        // Session flags for the bolt cycle:
+        // glassRemovedOnce: the glass has been taken out at least once,
+        //   so the bolts can never be removed again.
+        // awaitingBoltReinstall: the glass has been reinstated and the
+        //   next step is held until all four bolts are back in.
+        let glassRemovedOnce = false;
+        let awaitingBoltReinstall = false;
 
         for (const [index, [bx, by]] of [
-            [-1.30, 2.0], [1.30, 2.0],
-            [-1.30, -2.0], [1.30, -2.0]
+            [-1.36, 1.80], [1.36, 1.80],
+            [-1.36, -1.80], [1.36, -1.80]
         ].entries()) {
-            const pinId = `glass_pin_${index + 1}`;
-            GLASS_PIN_IDS.push(pinId);
-            const pin = group(pinId, [bx, by, 1.13]);
+            const boltId = `case_bolt_${index + 1}`;
+            CASE_BOLT_IDS.push(boltId);
+            const bolt = group(boltId, [bx, by, 1.13]);
 
             const washer = new THREE.Mesh(
-                new THREE.TorusGeometry(0.070, 0.018, 8, 24),
+                new THREE.TorusGeometry(0.075, 0.020, 8, 24),
                 mat.metal
             );
             washer.position.z = 0.012;
-            pin.add(washer);
+            bolt.add(washer);
 
             const head = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.052, 0.052, 0.055, 6),
+                new THREE.CylinderGeometry(0.058, 0.058, 0.060, 6),
                 mat.nickel
             );
             head.rotation.x = Math.PI / 2;
-            head.position.z = 0.035;
-            pin.add(head);
+            head.position.z = 0.040;
+            bolt.add(head);
 
-            const socket = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12),
+            const recess = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.020, 0.020, 0.012, 12),
                 mat.dark
             );
-            socket.rotation.x = Math.PI / 2;
-            socket.position.z = 0.064;
-            pin.add(socket);
+            recess.rotation.x = Math.PI / 2;
+            recess.position.z = 0.072;
+            bolt.add(recess);
         }
 
         // CASE EXTERIOR DETAILS
@@ -4013,6 +4034,56 @@
         }
 
 
+        // Invisible hitboxes at the four bolt positions, so the bolts
+        // can be clicked back in during the reassembly phase (the
+        // server never names the bolts, so slotTargets is not used
+        // for them).
+        const boltSlots = {};
+
+        for (const boltId of CASE_BOLT_IDS) {
+
+            const boltSlot = new THREE.Mesh(
+                new THREE.BoxGeometry(0.34, 0.34, 0.30),
+                new THREE.MeshBasicMaterial({
+                    transparent: true,
+                    opacity: 0,
+                    colorWrite: false,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                })
+            );
+
+            // The bolt groups live under modelRoot, while these
+            // invisible hitboxes are added directly to the scene.
+            // Copying local position here puts the hitbox below the
+            // visible bolt after modelRoot scaling/translation.
+            // Use the bolt's world-space bounds so the empty target
+            // remains exactly where the bolt was mounted.
+            scene.updateMatrixWorld(true);
+            const boltWorldBounds = new THREE.Box3().setFromObject(
+                components[boltId]
+            );
+            const boltWorldCenter = boltWorldBounds.getCenter(
+                new THREE.Vector3()
+            );
+            const boltWorldSize = boltWorldBounds.getSize(
+                new THREE.Vector3()
+            );
+            boltSlot.geometry.dispose();
+            boltSlot.geometry = new THREE.BoxGeometry(
+                Math.max(boltWorldSize.x + 0.18, 0.42),
+                Math.max(boltWorldSize.y + 0.18, 0.42),
+                Math.max(boltWorldSize.z + 0.22, 0.38)
+            );
+            boltSlot.position.copy(boltWorldCenter);
+            boltSlot.userData.componentId = boltId;
+
+            scene.add(boltSlot);
+
+            boltSlots[boltId] = boltSlot;
+        }
+
+
         // ============================================================
         // REMOVE / INSTALL / TOGGLE COMPONENTS
         // ============================================================
@@ -4022,6 +4093,22 @@
             const object = components[id];
 
             if (!object) return;
+
+            // Track the bolt cycle: once the glass has been removed,
+            // the case bolts can never be removed again, and once the
+            // glass is reinstated the next step is held until all
+            // four bolts are back in.
+            if (id === 'glass_panel') {
+
+                if (action === 'remove') {
+                    glassRemovedOnce = true;
+                }
+
+                else if (action === 'install' && glassRemovedOnce) {
+                    awaitingBoltReinstall = true;
+                }
+
+            }
 
             // The three GPU fans are separate pickable groups in the
             // model, but physically belong to the graphics card.
@@ -4104,6 +4191,13 @@
 
         let highlightBox = null;
 
+        // While the case bolts are the target (removal or reassembly),
+        // ALL bolts that still need clicking are outlined together
+        // instead of one at a time.
+        let boltTargetIds = [];
+        let boltHighlightBoxes = [];
+        let boltGroupKey = '';
+
 
         function componentIdFromObject(object) {
 
@@ -4145,7 +4239,7 @@
             return (
                 components.glass_panel.visible &&
                 !EXTERNAL_IDS.has(id) &&
-                !GLASS_PIN_IDS.includes(id)
+                !CASE_BOLT_IDS.includes(id)
             );
         }
 
@@ -4162,17 +4256,29 @@
 
             raycaster.setFromCamera(pointer, camera);
 
-            // Only visible components can normally be selected.
-            const allGlassPinsRemoved =
-                GLASS_PIN_IDS.every(pinId => removedGlassPins.has(pinId));
-
+            // Only visible components can normally be selected. The
+            // glass stays selectable even while it is still bolted in,
+            // so clicking it too early can play the wrong-part sound.
             const pickObjects = Object.entries(components)
                 .filter(([id, object]) => {
                     if (!object.visible) return false;
-                    if (id === 'glass_panel' && !allGlassPinsRemoved) return false;
                     return true;
                 })
                 .map(([, object]) => object);
+
+            // During the reassembly phase the empty bolt holes are
+            // clickable, so the bolts can be put back in.
+            if (awaitingBoltReinstall) {
+
+                for (const boltId of CASE_BOLT_IDS) {
+
+                    if (removedCaseBolts.has(boltId)) {
+                        pickObjects.push(boltSlots[boltId]);
+                    }
+
+                }
+
+            }
 
             // Condition A hides the guidance outline, not the install hitbox.
             const installTargetId =
@@ -4230,33 +4336,125 @@
         }
 
 
+        function clearBoltGroupHighlight() {
+
+            for (const box of boltHighlightBoxes) {
+                scene.remove(box);
+                box.geometry.dispose();
+                box.material.dispose();
+            }
+
+            boltHighlightBoxes = [];
+            boltGroupKey = '';
+
+        }
+
+
+        function showBoltGroupHighlight() {
+
+            // Rebuild only when the set of bolts or the phase changes.
+            const key =
+                boltTargetIds.join(',') +
+                (awaitingBoltReinstall ? '|install' : '|remove');
+
+            if (key === boltGroupKey) {
+                boltHighlightBoxes.forEach(box => box.update());
+                return;
+            }
+
+            clearBoltGroupHighlight();
+            clearHighlight();
+
+            for (const boltId of boltTargetIds) {
+
+                // Removal outlines the bolt itself; reassembly outlines
+                // the empty hole where it was.
+                const object = awaitingBoltReinstall
+                    ? boltSlots[boltId]
+                    : components[boltId];
+
+                if (!object) continue;
+
+                const box = new THREE.BoxHelper(object, 0xFFD700);
+
+                box.material.depthTest = false;
+                box.material.transparent = true;
+                box.material.opacity = 0.95;
+
+                scene.add(box);
+                boltHighlightBoxes.push(box);
+
+            }
+
+            boltGroupKey = key;
+
+        }
+
+
         function updateHighlight() {
 
-            const id = hoveredId || targetId;
+            // Bolt phase: outline every bolt that still needs
+            // clicking, not just the first one.
+            if (
+                boltTargetIds.length > 0 &&
+                boltTargetIds.includes(targetId)
+            ) {
 
-            if (id === highlightedId) return;
+                showBoltGroupHighlight();
+
+                selectedElement.textContent = 'CASE BOLTS';
+
+                return;
+
+            }
+
+            if (boltHighlightBoxes.length > 0) {
+                clearBoltGroupHighlight();
+                highlightedId = null;
+            }
+
+            // Guidance must never disappear just because the pointer
+            // happens to pass over another object. In guided conditions
+            // targetId is the required part and always takes priority.
+            const id = targetId || hoveredId;
+
+            if (id === highlightedId) {
+                if (highlightBox) highlightBox.update();
+                return;
+            }
 
             clearHighlight();
 
             const isEmptySlot =
                 id &&
-                removedComponents.has(id) &&
-                currentState?.expected_action === 'install';
+                (
+                    (
+                        removedComponents.has(id) &&
+                        currentState?.expected_action === 'install'
+                    ) ||
+                    (
+                        awaitingBoltReinstall &&
+                        CASE_BOLT_IDS.includes(id) &&
+                        removedCaseBolts.has(id)
+                    )
+                );
 
             const object = id
-                ? (isEmptySlot ? slotTargets[id] : components[id])
+                ? (isEmptySlot
+                    ? (boltSlots[id] ?? slotTargets[id])
+                    : components[id])
                 : null;
 
-            // The glass gets no outline while any pin still holds
+            // The glass gets no outline while any bolt still holds
             // it, even when it is the part the step is asking for.
-            const isPinnedGlass =
+            const isBoltedGlass =
                 id === 'glass_panel' &&
-                !GLASS_PIN_IDS.every(pinId => removedGlassPins.has(pinId));
+                removedCaseBolts.size < CASE_BOLT_IDS.length;
 
             if (
                 object &&
                 id !== 'case' &&
-                !isPinnedGlass &&
+                !isBoltedGlass &&
                 (isEmptySlot || object.visible)
             ) {
 
@@ -4355,16 +4553,129 @@
 
             if (!id) return;
 
-            // Remove each retaining pin individually before the glass can be selected.
-            if (GLASS_PIN_IDS.includes(id)) {
-                if (!removedGlassPins.has(id)) {
-                    removedGlassPins.add(id);
-                    if (components[id]) components[id].visible = false;
-                    playClickSound();
-                    hoveredId = null;
-                    updateHighlight();
+            // Remove each case bolt individually. Bolts can be taken
+            // out in any order, but only while the current step asks
+            // for the glass panel to be removed: the server logs every
+            // attempt and decides whether it is allowed.
+            // While the reassembly phase is active, bolt clicks are
+            // NOT handled here: they fall through to the install
+            // block below.
+            if (CASE_BOLT_IDS.includes(id) && !awaitingBoltReinstall) {
+
+                if (!glassRemovedOnce && !removedCaseBolts.has(id)) {
+
+                    const boltResponse = await fetch('/click', {
+
+                        method: 'POST',
+
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+
+                        body: JSON.stringify({
+                            component_id: id,
+                            bolt_action: 'remove',
+                            xn: 0.5,
+                            yn: 0.5
+                        })
+
+                    });
+
+                    const boltData = await boltResponse.json();
+
+                    if (boltData.outcome === 'accepted') {
+                        removedCaseBolts.add(id);
+                        if (components[id]) components[id].visible = false;
+                        playClickSound();
+                    } else {
+                        playWrongSound();
+                    }
+
+                } else {
+                    playWrongSound();
                 }
+
+                hoveredId = null;
+                updateHighlight();
                 return;
+
+            }
+
+            // The glass cannot be taken out while any bolt still
+            // holds it: clicking it early plays the wrong-part sound.
+            if (
+                id === 'glass_panel' &&
+                removedCaseBolts.size < CASE_BOLT_IDS.length
+            ) {
+                playWrongSound();
+                return;
+            }
+
+            // After the glass has been reinstated, the next step is
+            // held until all four bolts are back in. Only the empty
+            // bolt holes respond; anything else plays the wrong-part
+            // sound. An active hazard always stays clickable.
+            if (awaitingBoltReinstall && !currentState.hazard?.active) {
+
+                if (
+                    CASE_BOLT_IDS.includes(id) &&
+                    removedCaseBolts.has(id)
+                ) {
+
+                    const boltResponse = await fetch('/click', {
+
+                        method: 'POST',
+
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+
+                        body: JSON.stringify({
+                            component_id: id,
+                            bolt_action: 'install',
+                            xn: 0.5,
+                            yn: 0.5
+                        })
+
+                    });
+
+                    const boltData = await boltResponse.json();
+
+                    if (boltData.outcome === 'accepted') {
+
+                        removedCaseBolts.delete(id);
+
+                        if (components[id]) {
+                            components[id].position.copy(
+                                originalPositions.get(id)
+                            );
+                            components[id].visible = true;
+                        }
+
+                        playClickSound();
+
+                        if (removedCaseBolts.size === 0) {
+
+                            awaitingBoltReinstall = false;
+
+                            // All bolts are home: reveal the step the
+                            // server advanced to.
+                            updateUI(currentState);
+
+                        }
+
+                    } else {
+                        playWrongSound();
+                    }
+
+                } else {
+                    playWrongSound();
+                }
+
+                hoveredId = null;
+                updateHighlight();
+                return;
+
             }
 
             // The procedure must contain the clicked component.
@@ -4507,19 +4818,34 @@
             }
 
 
-            stepElement.textContent =
-                `Step ${state.step_index + 1} / ${state.total_steps}`;
+            if (awaitingBoltReinstall) {
 
-            instructionElement.textContent =
-                state.instruction || 'Waiting for instructions...';
+                // The glass is back but the bolts are not: hold the
+                // display on the glass step until all bolts are in.
+                stepElement.textContent =
+                    `Step ${state.step_index} / ${state.total_steps}`;
 
-            if (
-                state.expected_action === 'remove' &&
-                (state.highlight?.component_id === 'glass_panel' ||
-                    state.correct_component_id === 'glass_panel')
-            ) {
-                instructionElement.textContent +=
-                    ' Remove all 4 small retaining pins around the glass first. Click each pin individually; the panel unlocks when the last pin is removed.';
+                instructionElement.textContent =
+                    'The glass panel is back in place. Put all 4 case bolts back into the PC box. Click each empty bolt hole; the training continues when the last bolt is in.';
+
+            } else {
+
+                stepElement.textContent =
+                    `Step ${state.step_index + 1} / ${state.total_steps}`;
+
+                instructionElement.textContent =
+                    state.instruction || 'Waiting for instructions...';
+
+                if (
+                    state.expected_action === 'remove' &&
+                    (state.highlight?.component_id === 'glass_panel' ||
+                        state.correct_component_id === 'glass_panel') &&
+                    removedCaseBolts.size > 0
+                ) {
+                    instructionElement.textContent +=
+                        ' Remove all 4 hex bolts on the case frame around the glass first. Click each bolt individually; the panel unlocks when the last bolt is removed.';
+                }
+
             }
 
 
@@ -4615,23 +4941,49 @@
             }
 
 
-            // Highlight guidance. Condition A (manual) receives no
-            // highlights at all, not even during a hazard; the
-            // participant must find the component themselves.
-            // Conditions B and C highlight the step's component,
-            // and the hazard target during an emergency.
-            if (state.condition === 'A') {
+            // Always show the required target. This keeps the gold
+            // outline reliable in every condition, including manual
+            // mode, and during emergency guidance.
+            boltTargetIds = [];
 
-                targetId = null;
-
-            } else if (hazard.active) {
-
-                targetId = hazard.correct_component_id;
-
+            if (hazard.active) {
+                targetId = hazard.correct_component_id
+                    ?? state.correct_component_id
+                    ?? state.highlight?.component_id
+                    ?? null;
             } else {
+                targetId = state.highlight?.component_id
+                    ?? state.correct_component_id
+                    ?? null;
+            }
 
-                targetId = state.highlight?.component_id ?? null;
+            // The glass-removal step is a four-bolt operation. Since
+            // the bolts may be removed in any order, guide the user to
+            // the first bolt still installed; after each removal the
+            // next remaining bolt becomes the highlighted target.
+            const glassIsCurrentTarget =
+                targetId === 'glass_panel' ||
+                state.correct_component_id === 'glass_panel' ||
+                state.highlight?.component_id === 'glass_panel';
 
+            if (
+                glassIsCurrentTarget &&
+                !glassRemovedOnce &&
+                removedCaseBolts.size < CASE_BOLT_IDS.length
+            ) {
+                boltTargetIds = CASE_BOLT_IDS.filter(
+                    boltId => !removedCaseBolts.has(boltId)
+                );
+                targetId = boltTargetIds[0] ?? 'glass_panel';
+            }
+
+            // During reassembly, guide the user to an empty bolt
+            // position until every bolt has been reattached.
+            if (awaitingBoltReinstall && removedCaseBolts.size > 0) {
+                boltTargetIds = CASE_BOLT_IDS.filter(
+                    boltId => removedCaseBolts.has(boltId)
+                );
+                targetId = boltTargetIds[0] ?? null;
             }
 
             updateHighlight();
@@ -5380,6 +5732,8 @@
                 highlightBox.update();
             }
 
+            boltHighlightBoxes.forEach(box => box.update());
+
             const now = performance.now();
 
             // Seconds since the previous frame, capped so a long
@@ -5583,9 +5937,12 @@
 
                 removedComponents.clear();
 
-                // Put the glass pins back in the count, so the glass
-                // (and the parts behind it) lock again on restart.
-                removedGlassPins.clear();
+                // Put the case bolts back in the count and clear the
+                // bolt cycle, so the glass (and the parts behind it)
+                // lock again on restart.
+                removedCaseBolts.clear();
+                glassRemovedOnce = false;
+                awaitingBoltReinstall = false;
 
                 toggleStates.set('psu_switch', true);
 

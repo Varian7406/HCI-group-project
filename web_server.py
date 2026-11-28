@@ -203,8 +203,10 @@ def background_tick(session_controller, session_stop_event):
             session_controller.hazard.miss_if_expired(current_time)
             
             # --- NEW: Check for Critical Overheat ---
+            # The experiment failed: the temperature gauge reached
+            # 100 degrees. Record the failure explicitly.
             if session_controller.secondary.state.value >= 1.0:
-                session_controller.aborted = True
+                session_controller.abort(now_ms(), reason="overheat")
                 break
 
 # ============================================================
@@ -567,6 +569,7 @@ async def handle_click(request: Request):
                 now_ms(),
                 data.get("xn", 0.5),
                 data.get("yn", 0.5),
+                data.get("bolt_action", ""),
             )
 
     return {"ok": True, "outcome": outcome.value}
@@ -643,6 +646,8 @@ SUMMARY_FIELDS = [
     "steps_completed",
     "total_steps",
     "elapsed_ms",
+    "mistakes_total",
+    "experiment_failed",
 ]
 
 
@@ -695,6 +700,11 @@ def finish_session():
                     "steps_completed": controller.step_index,
                     "total_steps": len(controller.proc.steps),
                     "elapsed_ms": controller.sched.elapsed_ms(),
+                    "mistakes_total": controller.mistakes_total,
+                    "experiment_failed": (
+                        controller.failure_reason
+                        if controller.aborted else "no"
+                    ),
                 })
         except OSError as e:
             return {"ok": False, "message": f"Could not save: {e}"}

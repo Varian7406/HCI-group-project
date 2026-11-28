@@ -5,7 +5,6 @@ simulated maintenance-guidance experiment.
 
 ## Requirements
 - Python 3.10+
-- Pillow
 - univcorn/fastapi
 
 ## Install

@@ -95,3 +95,6 @@ class Event:
     outcome: str = ""
     x_source: float = 0.0
     y_source: float = 0.0
+    duration_ms: int = 0
+    mistakes: int = 0
+    details: str = ""
