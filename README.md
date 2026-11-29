@@ -37,6 +37,22 @@ The panel image and the procedure JSONs come from ONE Python spec
 (`tools/make_training_panel.py`), so the clickable regions can never drift
 away from the picture. Edit the spec, re-run the tool, commit both.
 
+## 3D scene
+The web view is drawn with Three.js (vendored, so it works offline). No build
+step and no image files: all geometry and textures are generated in code.
+
+| file | contents |
+|---|---|
+| `static/js/scene/pc.js` | the ATX tower; group names are the procedure component IDs |
+| `static/js/scene/room.js` | desk, room and lighting |
+| `static/js/scene/materials.js` | materials and procedural textures |
+| `static/js/scene/shapes.js` | mesh helpers |
+| `static/js/scene/pipeline.js` | ambient occlusion, bloom, anti-aliasing |
+
+The default favours speed. Add `?quality=high` to the training URL for ambient
+occlusion, glow and full resolution, or `?quality=low` on a very slow computer.
+Use the same setting for every participant.
+
 ## Docs
 See `docs/architecture.md` (how the code fits together),
 `docs/requirements.md` (requirements register) and `docs/traceability.md`
