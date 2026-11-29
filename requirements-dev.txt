@@ -1,0 +1,5 @@
+# Development: runtime plus the test-suite dependencies.
+# (httpx2 is what starlette's TestClient imports on current versions.)
+-r requirements.txt
+pytest==8.3.3
+httpx2

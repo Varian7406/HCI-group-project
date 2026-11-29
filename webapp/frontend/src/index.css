@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-gradient-to-b from-[#f8fbff] via-[#e7f0fb] to-[#d9e9fa] text-ink overflow-hidden;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---------- SVG scene animations ---------- */
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.fan-spin, .fan-spin-slow {
+  animation: spin 6s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.fan-spin-slow { animation-duration: 9s; }
+.psu-off .fan-spin, .psu-off .fan-spin-slow { animation-play-state: paused; }
+
+@keyframes pulse-stroke {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.35; }
+}
+.overlay-pulse { animation: pulse-stroke 1.6s ease-in-out infinite; }
+
+@keyframes charge-full {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.charge-full { animation: charge-full 0.9s ease-in-out infinite; }
+
+/* screws fade and shrink away as each is undone (gradual disappearance) */
+.comp .screw, .comp .fscrew {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.comp.is-removed .screw, .comp.is-removed .fscrew {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+/* Install steps: the part being seated shows as a translucent ghost in its
+ * seated position, so the hitbox sits exactly where the overlay points
+ * (the removed pose would leave an invisible, unreachable hitbox). */
+.comp.is-ghost { opacity: 0.45; }
+.comp.is-ghost .screw, .comp.is-ghost .fscrew { opacity: 1; transform: none; }
+
+/* generous invisible hitzones for the small parts */
+.hitzone { fill: transparent; }
+
+/* The scene must always fit its pane: width+height 100% with the svg's
+ * preserveAspectRatio="meet" letterboxes the drawing instead of letting a
+ * wide window blow it up past the top and bottom edges (which clipped the
+ * panel screws and the target overlay out of view). */
+#pc { width: 100%; height: 100%; }
+
+/* RAM clips rotate open around their outer end */
+#dimm_clip_top .clip, #dimm_clip_bottom .clip {
+  transition: transform 0.3s ease;
+  transform-box: fill-box;
+}
+#dimm_clip_top .clip { transform-origin: 80% 100%; }
+#dimm_clip_bottom .clip { transform-origin: 80% 0%; }
+#dimm_clip_top.is-open .clip { transform: rotate(-60deg); }
+#dimm_clip_bottom.is-open .clip { transform: rotate(60deg); }
+
+/* PCIe latch swings open */
+#pcie_latch .tab {
+  transition: transform 0.3s ease;
+  transform-box: fill-box;
+  transform-origin: 20% 50%;
+}
+#pcie_latch.is-open .tab { transform: rotate(-70deg); }
+
+/* RAM stick removal: slides up out of the slot and fades */
+#ram-stick-a2 { transition: transform 0.8s ease, opacity 0.8s ease; }
+#dimm_a2.is-removed #ram-stick-a2 {
+  transform: translate(70px, -190px) rotate(20deg);
+  opacity: 0;
+}
+
+/* PSU rocker */
+#psu_switch .rocker { transition: transform 0.25s ease, fill 0.25s ease; }
+#psu_switch.is-off .rocker { transform: translateY(-33px); fill: #94a3b8; }
+#psu_switch .rocker-label-on { transition: opacity 0.2s ease; }
+#psu_switch.is-off .rocker-label-on { opacity: 0; }
+#psu_switch .rocker-label-off { transition: fill 0.2s ease; }
+#psu_switch.is-off .rocker-label-off { fill: #334155; }
+
+/* closed side panel */
+#case-panel { transition: transform 0.9s ease, opacity 0.9s ease; }
+#case-panel .panel-piece { fill: url(#g-panel); stroke: #9db8d6; stroke-width: 2; }
+#case-panel.is-removed { transform: translateX(-900px); opacity: 0; pointer-events: none; }
+#case-panel.is-held { opacity: 0.92; }
+
+/* GPU removal */
+#gpu_card { transition: transform 0.8s ease, opacity 0.8s ease; }
+#gpu_card.is-removed { transform: translate(0, -170px) rotate(-4deg); opacity: 0; }
+
+/* GPU 8-pin: the PLUG separates from the socket and hangs loose */
+#gpu_power { transition: transform 0.7s ease; transform-box: fill-box; transform-origin: center; }
+#gpu_power.is-disconnected { transform: translate(46px, 118px) rotate(10deg); }
+#gpu_socket { transition: opacity 0.4s ease; }
+#gpu_power.is-disconnected ~ #gpu_socket { opacity: 1; }
+
+/* fan wire plug pulls away from the header */
+#fan_header { transition: transform 0.7s ease; transform-box: fill-box; transform-origin: center; }
+#fan_header.is-disconnected { transform: translate(-34px, 52px) rotate(-14deg); }
+
+/* case fan removal */
+#case_fan { transition: transform 0.8s ease, opacity 0.8s ease; }
+#case_fan.is-removed { transform: translate(-140px, 0) rotate(10deg); opacity: 0; }
+
+/* interactions */
+.comp { cursor: pointer; }
+.comp:hover { filter: brightness(1.07); }
+.comp:focus { outline: none; }
+.comp:focus-visible { outline: none; filter: brightness(1.07); }
+.comp:focus-visible rect, .comp:focus-visible circle { stroke: #f59e0b; stroke-width: 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-spin, .fan-spin-slow { animation: none; }
+  .overlay-pulse, .charge-full { animation: none; stroke-opacity: 1; opacity: 1; }
+  #pc, #psu_switch .rocker, #dimm_clip_top .clip, #dimm_clip_bottom .clip,
+  #pcie_latch .tab, #ram-stick-a2, #case-panel, #gpu_card, #case_fan,
+  #gpu_power, #fan_header, .comp .screw, .comp .fscrew { transition: none; }
+}
