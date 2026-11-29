@@ -10,3 +10,4 @@ data/raw-local/
 local-notes/
 .DS_Store
 *.log
+node_modules/

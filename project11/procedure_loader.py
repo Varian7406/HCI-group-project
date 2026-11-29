@@ -59,8 +59,10 @@ def load_procedure(path: Path) -> Procedure:
         raise ValueError("procedure: duplicate component ids")
 
     raw_steps = data.get("steps", [])
-    if not (6 <= len(raw_steps) <= 10):
-        raise ValueError(f"procedure: expected 6-10 steps, got {len(raw_steps)}")
+    # 6-24: the PC procedures open and close the case, and every panel or fan
+    # screw is its own step, as it is in real life.
+    if not (6 <= len(raw_steps) <= 24):
+        raise ValueError(f"procedure: expected 6-24 steps, got {len(raw_steps)}")
     steps: List[Step] = [_parse_step(s) for s in raw_steps]
     for s in steps:
         if s.component_id not in comp_ids:
@@ -70,11 +72,9 @@ def load_procedure(path: Path) -> Procedure:
     hazard = HazardConfig(
         trigger_after_step=hazard_raw.get("trigger_after_step"),
         message=_require(hazard_raw, "message", "hazard"),
-        correct_component_id=_require(hazard_raw, "correct_component_id", "hazard"),
+        correct_action=hazard_raw.get("correct_action", "discharge"),
         response_window_ms=int(hazard_raw.get("response_window_ms", 6000)),
     )
-    if hazard.correct_component_id not in comp_ids:
-        raise ValueError("hazard: unknown correct_component_id")
 
     return Procedure(
         schema_version=int(data["schema_version"]),

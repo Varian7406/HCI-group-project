@@ -43,15 +43,16 @@ class Step:
 class HazardConfig:
     trigger_after_step: Optional[str]
     message: str
-    correct_component_id: str
+    # The scripted hazard is answered by DISCHARGING (Space), not by clicking
+    # a component; the field names the action that resolves it.
+    correct_action: str = "discharge"
     response_window_ms: int = 6000
 
 
 @dataclass(frozen=True)
 class SecondaryConfig:
-    kind: str = "gauge"
-    drift_per_second: float = 0.08
-    target_band: Tuple[float, float] = (0.45, 0.55)
+    kind: str = "charge"
+    charge_seconds: float = 15.0
     correct_key: str = "Space"
 
 

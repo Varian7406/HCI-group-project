@@ -1,7 +1,7 @@
 """Simulated participant: plays sessions against the REAL controller.
 
-This drives the same SessionController, EventLogger and Scheduler the GUI
-uses, so the CSV logs it produces are exactly what a human session would
+This drives the same SessionController, EventLogger and Scheduler the web
+app uses, so the CSV logs it produces are exactly what a human session would
 produce.  Use it to test the analysis pipeline and to demo the study
 without a person in front of the screen.
 
@@ -31,8 +31,8 @@ class BotProfile:
     hazard_respond_prob: float = 0.9
     hazard_latency_s: float = 2.5
     hazard_latency_sd: float = 0.8
-    gauge_react_s: float = 1.8     # how fast the bot corrects the gauge
-    gauge_react_sd: float = 0.6
+    discharge_react_s: float = 2.0   # how fast the bot answers a full meter
+    discharge_react_sd: float = 0.7
     tick_ms: int = 50
 
 
@@ -76,8 +76,8 @@ def simulate_attempt(procedure: Procedure, out_dir: Path,
 
     component_ids = [c.id for c in procedure.components]
     next_click = clock() + _gauss_ms(rng, profile.step_seconds, profile.step_sd)
-    gauge_next = clock() + _gauss_ms(rng, profile.gauge_react_s,
-                                     profile.gauge_react_sd)
+    discharge_next = clock() + _gauss_ms(rng, profile.discharge_react_s,
+                                         profile.discharge_react_sd)
     hazard_respond_at = None
 
     while not (ctrl.completed or ctrl.aborted):
@@ -86,15 +86,16 @@ def simulate_attempt(procedure: Procedure, out_dir: Path,
         ctrl.secondary.tick(now)
         ctrl.hazard.miss_if_expired(now)
 
-        # Gauge: correct it whenever it is out of band and the bot "notices".
-        if now >= gauge_next:
-            lo, hi = ctrl.secondary.target_band
-            if not lo <= ctrl.secondary.state.value <= hi:
-                ctrl.secondary.correct(now)
-            gauge_next = now + _gauss_ms(rng, profile.gauge_react_s,
-                                         profile.gauge_react_sd)
+        # Static charge: discharge whenever the meter is full and the bot
+        # "notices" (or while the hazard demands it).
+        if now >= discharge_next:
+            if ctrl.secondary.state.value >= 1.0:
+                ctrl.discharge(now)
+            discharge_next = now + _gauss_ms(rng, profile.discharge_react_s,
+                                             profile.discharge_react_sd)
 
-        # Hazard: decide once whether/how to respond, then wait out the latency.
+        # Hazard: decide once whether/how to respond, then wait out the
+        # latency.  The hazard is answered by discharging, not clicking.
         if ctrl.hazard.state.active and not ctrl.hazard.state.responded:
             if hazard_respond_at is None:
                 if rng.random() < profile.hazard_respond_prob:
@@ -104,8 +105,7 @@ def simulate_attempt(procedure: Procedure, out_dir: Path,
                 else:
                     hazard_respond_at = now + 10**9   # never: it will miss
             if now >= hazard_respond_at:
-                ctrl.handle_click(ctrl.hazard.cfg.correct_component_id,
-                                  now, 0.5, 0.5)
+                ctrl.discharge(now)
             continue    # a person deals with the alarm before the next step
 
         # Normal stepping.
@@ -128,12 +128,12 @@ def simulate_attempt(procedure: Procedure, out_dir: Path,
 def main() -> None:
     from project11.procedure_loader import load_procedure
 
-    proc = load_procedure(Path("assets/procedures/example_procedure.json"))
+    proc = load_procedure(Path("assets/procedures/pc_ram.json"))
     out = Path("data/demo")
     rng = random.Random(42)
-    for i, cond in enumerate([Condition.A_MANUAL, Condition.B_OVERLAY,
-                              Condition.C_EXPLANATORY], start=1):
-        path = simulate_attempt(proc, out, "DEMO", "demo_session", cond, i,
+    for cond in [Condition.A_MANUAL, Condition.B_OVERLAY,
+                 Condition.C_EXPLANATORY]:
+        path = simulate_attempt(proc, out, "DEMO", "demo_session", cond, 1,
                                 BotProfile(), rng)
         print(f"wrote {path}")
 

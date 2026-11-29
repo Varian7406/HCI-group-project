@@ -58,3 +58,22 @@ def test_bounds_out_of_range_raises(tmp_path):
     bad["components"][0]["bounds"] = [0.5, 0.1, 0.3, 0.3]
     with pytest.raises(ValueError):
         load_procedure(_write(tmp_path, bad))
+
+
+def test_pc_procedures_load():
+    """The three web procedures (RAM, GPU, case fan) all pass validation."""
+    root = Path(__file__).resolve().parents[1]
+    for pid in ("pc_ram", "pc_gpu", "pc_fan"):
+        proc = load_procedure(root / "assets" / "procedures" / f"{pid}.json")
+        assert proc.procedure_id == pid
+        assert 12 <= len(proc.steps) <= 20
+        # every procedure starts with the PC powered on and closed:
+        # PSU off, four separate thumbscrew steps, then the panel.
+        # (Grounding is no longer a step: it is the recurring secondary task.)
+        assert proc.steps[0].component_id == "psu_switch"
+        assert [s.component_id for s in proc.steps[1:5]] == [
+            "side_screw_1", "side_screw_2", "side_screw_3", "side_screw_4"]
+        assert proc.steps[5].component_id == "side_panel"
+        # the hazard is answered by discharging, never by clicking
+        assert proc.hazard.correct_action == "discharge"
+        assert not hasattr(proc.hazard, "correct_component_id")
