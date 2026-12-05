@@ -4,8 +4,7 @@ A local web simulation comparing three guidance conditions for a
 simulated maintenance-guidance experiment. The tkinter desktop app has
 been removed; the web app is the only interface.
 
-Everything on screen is a SIMULATION: the static hazard is scripted, the
-"static charge" meter is a task display, and no real sensing takes place.
+Everything on screen is a simulation. Guidance is spoken and target-marked in all three conditions; Condition C also includes explanatory text.
 
 ## Requirements
 - Python 3.10+
@@ -50,9 +49,7 @@ below when you change `webapp/frontend/src/`:
     npm run build     # writes the bundle to webapp/static/
     npm run test      # vitest unit tests
 
-The server is authoritative for all experiment state; the frontend only
-renders snapshots, forwards clicks and the Space key, and mirrors the
-charge meter. Never decide correctness in the frontend.
+The server is authoritative for experiment state; the frontend renders snapshots, speaks instructions, marks the current target, and forwards component clicks. Never decide correctness in the frontend.
 
 ## Test
     python -m pytest -q
@@ -75,20 +72,9 @@ Three procedures ship, all starting from a realistic state (PC powered ON,
 case CLOSED): `pc_ram` (12 steps), `pc_gpu` (13) and `pc_fan` (20). Every
 panel thumbscrew and fan screw is its own step, as it is in real life.
 
-The secondary task is a STATIC-CHARGE meter: charge builds up over 15
-seconds and Space discharges it (grounding yourself). A discharge that
-clears a FULL charge counts as a correction; early ones are logged but
-earn nothing. Every discharge is logged as SECONDARY_DISCHARGE.
+Static-charge and scripted static-hazard mechanics have been removed.
 
-The scripted hazard fires right after the side panel comes off and is
-answered the same way: press Space to discharge within the response
-window. Clicks during the hazard are ordinary actions, scored as such.
-
-Error policy: no undo anywhere. A wrong click never changes machine state;
-the guidance points back at the current step, and after two wrong clicks on
-the same step a "Show me" hint re-presents it (logged as HINT_SHOWN).
-Conditions B/C flash the target overlay on the hint; A re-shows the text
-only, as with every other presentation difference.
+Error policy: no undo anywhere. A wrong click never changes machine state. The participant can request help at any time; the instruction is repeated aloud and the target arrow is displayed.
 
 Refreshing the page re-attaches to the live session instead of starting a
 new one. The tab auto-pauses while hidden.
