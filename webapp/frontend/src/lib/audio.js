@@ -1,5 +1,4 @@
-/* Presentation-only audio and voice. Identical beeps in ALL conditions;
- * speech synthesis fires in condition C only. Never blocks the task. */
+/* Presentation-only audio and voice. Speech is available in every condition. */
 
 let audioCtx = null;
 
@@ -17,11 +16,12 @@ export function beep(kind) {
   } catch (e) { /* presentation only */ }
 }
 
-export function speak(condition, text) {
-  if (condition !== "C" || !("speechSynthesis" in window)) return;
+export function speak(condition, text, targetLabel = "") {
+  if (!("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    const spokenText = targetLabel ? `${text} The target is ${targetLabel}.` : text;
+    const u = new SpeechSynthesisUtterance(spokenText);
     u.rate = 0.95;
     u.pitch = 1;
     window.speechSynthesis.speak(u);
