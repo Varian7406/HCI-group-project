@@ -5,7 +5,7 @@ import { useSession } from "./hooks/useSession.js";
 import SetupForm from "./components/SetupForm.jsx";
 import PcScene from "./components/PcScene.jsx";
 import GuidancePanel from "./components/GuidancePanel.jsx";
-import { PausedOverlay, DoneOverlay, HazardBanner } from "./components/Overlays.jsx";
+import { PausedOverlay, DoneOverlay } from "./components/Overlays.jsx";
 
 export default function App() {
   const s = useSession();
@@ -62,7 +62,6 @@ export default function App() {
           <section className="h-full flex gap-5 p-5 min-h-0">
             <div className="pc-pane relative flex-1 min-w-0 flex items-center justify-center">
               <PcScene s={state} overlayTarget={s.overlay} onAction={s.submitAction} />
-              <HazardBanner hazard={state.hazard} windowMs={s.hazardWindowMs} />
               {state.paused && <PausedOverlay onResume={s.resume} />}
             </div>
             <GuidancePanel
@@ -71,6 +70,7 @@ export default function App() {
               hintReady={s.hintReady}
               reviewed={s.reviewed}
               onHint={s.hint}
+              onReplay={s.replayVoice}
             />
           </section>
         )}
