@@ -12,8 +12,7 @@ Then open http://127.0.0.1:8000 in Firefox.
 
 Timing: the server's pause-aware Scheduler (perf_counter) is the only
 authoritative clock. Browser timestamps are never mixed with server times.
-The secondary task and hazard expiry advance on every state poll, so the
-browser polls every 250 ms; event times are server-side to the millisecond.
+The browser polls every 250 ms; event times are server-side to the millisecond.
 """
 from __future__ import annotations
 
@@ -106,12 +105,10 @@ class WebSession:
 
     # -- helpers ------------------------------------------------------------
     def _tick(self) -> None:
-        """Advance secondary drift and hazard expiry to 'now' (poll-driven)."""
+        """Keep session timing server-authoritative."""
         if self.finished:
             return
-        t = now_ms()
-        self.ctrl.secondary.tick(t)
-        self.ctrl.hazard.miss_if_expired(t)
+        now_ms()
 
     def _after_change(self) -> None:
         self.seq = self.logger._n
@@ -123,16 +120,7 @@ class WebSession:
         self._tick()
         c = self.ctrl
         step = c.current_step()
-        show_target = c.ctx.condition != Condition.A_MANUAL
-        hazard = None
-        if c.hazard.state.active and not c.hazard.state.responded:
-            remaining = max(
-                0,
-                c.hazard.cfg.response_window_ms
-                - (now_ms() - c.hazard.state.presented_at_ms),
-            )
-            hazard = {"message": c.hazard.cfg.message, "remaining_ms": remaining}
-        s = c.secondary.snapshot()
+        component = self.procedure.component_by_id(step.component_id)
         return {
             "seq": self.seq,
             "session_id": c.ctx.session_id,
@@ -149,10 +137,9 @@ class WebSession:
             "instruction": step.instruction,
             # Condition C only: the explanation is the manipulation.
             "explanation": (step.explanation or "") if c.ctx.condition == Condition.C_EXPLANATORY else "",
-            # Conditions B and C highlight the target; A never does.
-            "target_component": step.component_id if show_target else "",
-            "hazard": hazard,
-            "secondary": s,
+            # All conditions identify the current target; the explanation remains C-only.
+            "target_component": step.component_id,
+            "target_label": component.label if component else step.component_id,
             "elapsed_ms": c.sched.elapsed_ms(),
             "completed": c.completed,
             "aborted": c.aborted,
@@ -268,29 +255,15 @@ def hint(sid: str):
     sess._after_change()
     if not payload:
         raise HTTPException(409, "session already ended")
-    show_target = sess.ctrl.ctx.condition != Condition.A_MANUAL
+    component = sess.procedure.component_by_id(payload["target_component_id"])
     return sess._reply({
         "hint": {
             "step_id": payload["step_id"],
             "instruction": payload["instruction"],
-            "target_component": payload["target_component_id"] if show_target else "",
+            "target_component": payload["target_component_id"],
+            "target_label": component.label if component else payload["target_component_id"],
         }
     })
-
-
-@app.post("/api/session/{sid}/discharge")
-def discharge(sid: str):
-    """The secondary-task interaction (Space): ground yourself.
-
-    While the scripted hazard is active this same action resolves it; the
-    outcome says whether the discharge cleared a full charge / answered the
-    hazard (accepted) or came early (ignored).
-    """
-    sess = _get(sid)
-    sess._tick()
-    outcome = sess.ctrl.discharge(now_ms()).value
-    sess._after_change()
-    return sess._reply({"outcome": outcome})
 
 
 @app.post("/api/session/{sid}/abort")
