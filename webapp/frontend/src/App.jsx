@@ -67,7 +67,6 @@ export default function App() {
             <GuidancePanel
               s={state}
               feedback={s.feedback}
-              hintReady={s.hintReady}
               reviewed={s.reviewed}
               onHint={s.hint}
               onReplay={s.replayVoice}
