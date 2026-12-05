@@ -104,12 +104,6 @@ class WebSession:
         self.finished = False
 
     # -- helpers ------------------------------------------------------------
-    def _tick(self) -> None:
-        """Keep session timing server-authoritative."""
-        if self.finished:
-            return
-        now_ms()
-
     def _after_change(self) -> None:
         self.seq = self.logger._n
         if (self.ctrl.completed or self.ctrl.aborted) and not self.finished:
@@ -202,7 +196,6 @@ def submit_action(sid: str, req: ActionReq):
         return sess.last_reply          # idempotent replay, never re-executes
 
     sess.action_seq = req.action_seq
-    sess._tick()
     outcome = sess.ctrl.handle_click(
         req.component_id, now_ms(), req.x_source, req.y_source
     ).value
