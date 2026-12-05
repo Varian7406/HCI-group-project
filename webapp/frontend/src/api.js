@@ -34,7 +34,6 @@ async function post(sid, path, body) {
 }
 
 export const sendAction = (sid, payload) => post(sid, "/action", payload);
-export const sendDischarge = (sid) => post(sid, "/discharge");
 export const sendPause = (sid) => post(sid, "/pause");
 export const sendResume = (sid) => post(sid, "/resume");
 export const sendReview = (sid) => post(sid, "/review");
