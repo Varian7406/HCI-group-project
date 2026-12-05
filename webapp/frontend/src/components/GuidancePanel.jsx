@@ -1,6 +1,6 @@
 /* Instruction panel with optional explanation, speech replay, and user-requested help. */
 
-export default function GuidancePanel({ s, feedback, hintReady, reviewed, onHint, onReplay }) {
+export default function GuidancePanel({ s, feedback, reviewed, onHint, onReplay }) {
   const showExp = s && s.condition === "C" && s.explanation;
 
   return (
