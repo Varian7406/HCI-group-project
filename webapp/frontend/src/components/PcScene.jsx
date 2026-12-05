@@ -170,14 +170,6 @@ export default function PcScene({ s, overlayTarget, onAction }) {
         <text x="52" y="627" fill="#64748b" fontSize="7" fontWeight="bold" textAnchor="middle" fontFamily="monospace">850W PSU</text>
       </Comp>
 
-      {/* ESD ground pad: scenery anchor for the Space discharge task */}
-      <g id="esd-pad" aria-hidden="true">
-        <rect x="26" y="472" width="56" height="34" rx="4" fill="url(#g-alu)" stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="54" cy="487" r="9" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" />
-        <circle cx="54" cy="487" r="3.5" fill="#64748b" />
-        <text x="54" y="502" fill="#475569" fontSize="6.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">ESD GND</text>
-      </g>
-
       {/* CPU socket frame */}
       <rect x="218" y="108" width="164" height="164" rx="8" fill="#e8f1fa" stroke="#94a3b8" strokeWidth="2" />
       <rect x="226" y="116" width="148" height="148" rx="4" fill="#dbeafe" stroke="#bfdbfe" />
