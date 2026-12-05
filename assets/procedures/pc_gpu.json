@@ -250,8 +250,8 @@
     }
   ],
   "hazard": {
-    "trigger_after_step": "s06",
-    "message": "SIMULATED STATIC HAZARD: charge has built up on your wrist. Press Space to discharge before touching the card!",
+    "trigger_after_step": null,
+    "message": "",
     "response_window_ms": 6000,
     "correct_action": "discharge"
   }
