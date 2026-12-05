@@ -1,10 +1,6 @@
-/* The instruction side panel: step text, condition-C explanation, feedback,
- * the step-based recovery hint, the reviewed-previous box, and the
- * static-charge meter (the secondary task; Space discharges). */
+/* Instruction panel with optional explanation, speech replay, and user-requested help. */
 
-export default function GuidancePanel({ s, feedback, hintReady, reviewed, onHint }) {
-  const sec = (s && s.secondary) || {};
-  const pct = Math.round((sec.value || 0) * 100);
+export default function GuidancePanel({ s, feedback, hintReady, reviewed, onHint, onReplay }) {
   const showExp = s && s.condition === "C" && s.explanation;
 
   return (
@@ -15,6 +11,14 @@ export default function GuidancePanel({ s, feedback, hintReady, reviewed, onHint
           {s ? `Step ${s.step_index + 1} / ${s.total_steps}` : ""}
         </p>
         <p className="text-ink leading-snug">{s ? s.instruction : ""}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={onReplay} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-slate-50">
+            Replay voice
+          </button>
+          <button onClick={onHint} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-4 py-2 text-sm transition-colors">
+            I need help — show me
+          </button>
+        </div>
 
         {showExp && (
           <p className="mt-3 pt-3 border-t border-slate-200 text-sm text-muted leading-relaxed">
@@ -44,33 +48,6 @@ export default function GuidancePanel({ s, feedback, hintReady, reviewed, onHint
           </p>
         )}
 
-        {hintReady && (
-          <button
-            onClick={onHint}
-            className="mt-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-4 py-2 text-sm transition-colors"
-          >
-            Show me
-          </button>
-        )}
-      </div>
-
-      <div className="bg-white/85 backdrop-blur rounded-2xl border border-slate-200 shadow-lg p-6">
-        <p className="text-sm text-muted mb-2">
-          Static charge — press <kbd className="font-mono rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-xs">Space</kbd>{" "}
-          to discharge
-          {sec.opportunities > 0 && (
-            <span> — cleared {sec.corrections || 0}/{sec.opportunities}</span>
-          )}
-        </p>
-        <div className="h-4 rounded-full bg-slate-200 border border-slate-300 overflow-hidden">
-          <div
-            id="charge-fill"
-            className={`h-full rounded-full transition-[width] duration-200 ${
-              sec.full ? "charge-full bg-gradient-to-r from-amber-400 to-red-500" : "bg-gradient-to-r from-sky-300 to-accent"
-            }`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
       </div>
     </aside>
   );
