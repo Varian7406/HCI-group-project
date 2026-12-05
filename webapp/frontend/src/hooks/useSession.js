@@ -26,7 +26,6 @@ export function useSession() {
   const actionSeq = useRef(0);
   const lastSeq = useRef(-1);
   const lastStepIndex = useRef(-1);
-  const flashTimer = useRef(null);
 
   /* ---- render one snapshot (from poll or from an action response) ---- */
   const render = useCallback((s) => {
@@ -194,11 +193,9 @@ export function useSession() {
       speak(condRef.current, h.instruction, h.target_label);
       if (h.target_component) {
         setOverlay(h.target_component);
-        clearTimeout(flashTimer.current);
-        flashTimer.current = setTimeout(poll, 2500); // resync overlay
       }
     } catch (e) { /* hint is optional help; never block the task */ }
-  }, [poll]);
+  }, []);
 
   const abort = useCallback(async () => {
     if (!sidRef.current) return;
