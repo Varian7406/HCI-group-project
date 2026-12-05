@@ -111,7 +111,6 @@ class WebSession:
             self.logger.close()
 
     def state(self) -> dict:
-        self._tick()
         c = self.ctrl
         step = c.current_step()
         component = self.procedure.component_by_id(step.component_id)
