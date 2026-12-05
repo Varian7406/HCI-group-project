@@ -41,7 +41,7 @@ export default function PcScene({ s, overlayTarget, onAction }) {
   const f = deriveScene(s);
   if (!f) return null;
 
-  /* Conditions B/C: highlight the target. A never does. */
+  /* The current target is highlighted in every condition. */
   useEffect(() => {
     if (!overlayTarget || !svgRef.current) { setBox(null); return; }
     const el = svgRef.current.querySelector(`[data-component="${overlayTarget}"]`);
@@ -95,6 +95,9 @@ export default function PcScene({ s, overlayTarget, onAction }) {
         <filter id="f-shadow" x="-10%" y="-10%" width="125%" height="125%">
           <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#1e3a5f" floodOpacity="0.35" />
         </filter>
+        <marker id="target-arrowhead" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626" />
+        </marker>
       </defs>
 
       {/* ================= chassis interior ================= */}
@@ -458,9 +461,26 @@ export default function PcScene({ s, overlayTarget, onAction }) {
       {/* Step overlay highlight (B/C) */}
       <rect id="overlay"
             className={box ? "overlay-pulse" : "hidden"}
-            fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray="10 6" rx="8"
+            fill="none" stroke="#dc2626" strokeWidth="5" strokeDasharray="9 5" rx="8"
             x={box ? box.x : 0} y={box ? box.y : 0}
             width={box ? box.w : 0} height={box ? box.h : 0} />
+      {box && (
+        <g id="target-pointer" pointerEvents="none">
+          <line
+            x1={box.x + box.w / 2}
+            y1={Math.max(28, box.y - 42)}
+            x2={box.x + box.w / 2}
+            y2={box.y + Math.min(18, box.h / 2)}
+            stroke="#dc2626"
+            strokeWidth="6"
+            strokeLinecap="round"
+            markerEnd="url(#target-arrowhead)"
+          />
+          <rect x={box.x + box.w / 2 - 54} y={Math.max(2, box.y - 72)} width="108" height="27" rx="7" fill="#dc2626" />
+          <text x={box.x + box.w / 2} y={Math.max(20, box.y - 53)} textAnchor="middle" fill="#ffffff" fontSize="15" fontWeight="bold">CLICK HERE</text>
+          <circle cx={box.x + box.w / 2} cy={box.y + box.h / 2} r="11" fill="none" stroke="#dc2626" strokeWidth="4" />
+        </g>
+      )}
     </svg>
   );
 }
