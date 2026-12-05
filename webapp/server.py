@@ -137,8 +137,8 @@ class WebSession:
             "instruction": step.instruction,
             # Condition C only: the explanation is the manipulation.
             "explanation": (step.explanation or "") if c.ctx.condition == Condition.C_EXPLANATORY else "",
-            # All conditions identify the current target; the explanation remains C-only.
-            "target_component": step.component_id,
+            # B/C show the target by default; A reveals it when help is requested.
+            "target_component": step.component_id if c.ctx.condition != Condition.A_MANUAL else "",
             "target_label": component.label if component else step.component_id,
             "elapsed_ms": c.sched.elapsed_ms(),
             "completed": c.completed,
