@@ -26,24 +26,12 @@ export function useSession() {
   const actionSeq = useRef(0);
   const lastSeq = useRef(-1);
   const lastStepIndex = useRef(-1);
-  const hazardActive = useRef(false);
-  const hazardWindowMs = useRef(6000);
   const flashTimer = useRef(null);
 
   /* ---- render one snapshot (from poll or from an action response) ---- */
   const render = useCallback((s) => {
     if (!s || s.seq < lastSeq.current) return; // stale: never overwrite newer state
     lastSeq.current = s.seq;
-
-    if (s.hazard) {
-      if (!hazardActive.current) {
-        beep("hazard");
-        hazardWindowMs.current = s.hazard.remaining_ms || 6000;
-      }
-      hazardActive.current = true;
-    } else {
-      hazardActive.current = false;
-    }
 
     if (s.completed || s.aborted) {
       setEnded(s.completed ? "completed" : "aborted");
@@ -57,7 +45,7 @@ export function useSession() {
     if (!state || ended) return;
     if (state.step_index !== lastStepIndex.current) {
       if (lastStepIndex.current >= 0) beep("ok");
-      speak(state.condition, state.instruction);
+      speak(state.condition, state.instruction, state.target_label);
       lastStepIndex.current = state.step_index;
       setFeedback(null);
       setHintReady(false);
@@ -99,7 +87,6 @@ export function useSession() {
     actionSeq.current = 0;
     lastSeq.current = -1;
     lastStepIndex.current = -1;
-    hazardActive.current = false;
     setSession({ id: sid, condition: s.condition });
     setEnded(null);
     setReviewed(null);
@@ -179,15 +166,6 @@ export function useSession() {
     }
   }, [poll, render]);
 
-  const discharge = useCallback(async () => {
-    if (!sidRef.current) return;
-    try {
-      const d = await api.sendDischarge(sidRef.current);
-      render(d.state);
-      if (d.outcome === "accepted") beep("ok");
-    } catch (e) { /* presentation only */ }
-  }, [render]);
-
   const pause = useCallback(async () => {
     if (!sidRef.current) return;
     try { const d = await api.sendPause(sidRef.current); render(d.state); } catch (e) {}
@@ -213,7 +191,7 @@ export function useSession() {
       const h = d.hint;
       setHintReady(false);
       setFeedback({ kind: "recover", text: "Remember: " + h.instruction });
-      speak(condRef.current, h.instruction);
+      speak(condRef.current, h.instruction, h.target_label);
       if (h.target_component) {
         setOverlay(h.target_component);
         clearTimeout(flashTimer.current);
@@ -239,27 +217,21 @@ export function useSession() {
   useEffect(() => {
     const onKey = (e) => {
       if (!sidRef.current || ended) return;
-      if (e.code === "Space") {
-        // Scoped: with a button, input, select, textarea, or a scene component
-        // focused, Space keeps its normal meaning there.
-        const t = e.target;
-        const tag = t && t.tagName;
-        if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-        if (t && t.closest && t.closest(".comp")) return;
-        e.preventDefault();
-        discharge();
-      } else if (e.key === "Escape") {
+      if (e.key === "Escape") {
         pause();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [discharge, pause, ended]);
+  }, [pause, ended]);
+
+  const replayVoice = useCallback(() => {
+    if (state) speak(state.condition, state.instruction, state.target_label);
+  }, [state]);
 
   return {
     session, state, feedback, hintReady, overlay, reviewed, ended, setupError,
     restoreNotice,
-    hazardWindowMs: hazardWindowMs.current,
-    start, submitAction, discharge, pause, resume, review, hint, abort, finish,
+    start, submitAction, pause, resume, review, hint, replayVoice, abort, finish,
   };
 }
