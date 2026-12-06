@@ -28,12 +28,6 @@ body {
 }
 .overlay-pulse { animation: pulse-stroke 1.6s ease-in-out infinite; }
 
-@keyframes charge-full {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-.charge-full { animation: charge-full 0.9s ease-in-out infinite; }
-
 /* screws fade and shrink away as each is undone (gradual disappearance) */
 .comp .screw, .comp .fscrew {
   transition: opacity 0.45s ease, transform 0.45s ease;
@@ -126,7 +120,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .fan-spin, .fan-spin-slow { animation: none; }
-  .overlay-pulse, .charge-full { animation: none; stroke-opacity: 1; opacity: 1; }
+  .overlay-pulse { animation: none; stroke-opacity: 1; opacity: 1; }
   #pc, #psu_switch .rocker, #dimm_clip_top .clip, #dimm_clip_bottom .clip,
   #pcie_latch .tab, #ram-stick-a2, #case-panel, #gpu_card, #case_fan,
   #gpu_power, #fan_header, .comp .screw, .comp .fscrew { transition: none; }
