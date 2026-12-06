@@ -1,5 +1,7 @@
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -9,3 +11,29 @@ jobs:
         with: { python-version: "3.10" }
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q
+  frontend-build:
+    if: github.ref == 'refs/heads/feature/voice-guidance-target-arrow'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webapp/frontend/package-lock.json
+      - name: Build current React source
+        working-directory: webapp/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Commit generated static frontend
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add webapp/static
+          if git diff --cached --quiet; then
+            echo "Generated frontend is already current."
+            exit 0
+          fi
+          git commit -m "Rebuild frontend without static-charge gauge"
+          git push
