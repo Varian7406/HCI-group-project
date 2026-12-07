@@ -18,14 +18,9 @@ class HazardManager:
     def __init__(self, procedure: Procedure):
         self.cfg = procedure.hazard
         self.state = HazardState()
-        self._armed = self.cfg.trigger_after_step is None
+        self._armed = False
 
     def maybe_arm_after_step(self, step_id: str) -> bool:
-        if self.state.active or self.state.responded:
-            return False
-        if self.cfg.trigger_after_step and self.cfg.trigger_after_step == step_id:
-            self._armed = True
-            return True
         return False
 
     @property

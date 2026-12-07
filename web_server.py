@@ -205,9 +205,6 @@ def background_tick(session_controller, session_stop_event):
             # --- NEW: Check for Critical Overheat ---
             # The experiment failed: the temperature gauge reached
             # 100 degrees. Record the failure explicitly.
-            if session_controller.secondary.state.value >= 1.0:
-                session_controller.abort(now_ms(), reason="overheat")
-                break
 
 # ============================================================
 # CREATE A COMPLETELY FRESH SESSION

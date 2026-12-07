@@ -517,23 +517,10 @@
         <canvas id="pc-view"></canvas>
 
         <div id="hint">
-            Drag to rotate · Scroll to zoom · Click components to interact · Press <strong>G</strong> to vent heat ·
+            Drag to rotate · Scroll to zoom · Click components to interact
             Press <strong>P</strong> to pause
         </div>
-
-        <div id="explosion-flash"></div>
-
-        <div id="fail-screen">
-            <h1>Experiment Failed.</h1>
-            <p>
-                The auxiliary system overheated and the case exploded.
-                Vent the heat with <strong>G</strong> before the gauge
-                reaches its maximum to keep the experiment running.
-            </p>
-            <button id="restart-btn">Restart Experiment</button>
-        </div>
-
-        <div id="complete-screen">
+<div id="complete-screen">
             <h1>Session Complete</h1>
             <p>
                 You finished every step of the training task. Your
@@ -564,23 +551,7 @@
 
         <div id="hazard"></div>
 
-        <!-- Temperature Monitor UI -->
-        <div id="temp-monitor" class="text-box">
-            <div class="temp-row">
-                <span class="temp-label">Auxiliary System Temp</span>
-                <span id="temp-status" class="temp-status" style="color: #4ade80;">NORMAL</span>
-            </div>
-            <div class="temp-value-row">
-                <span id="temp-value" class="temp-value" style="color: #e6e6e6;">65.0</span>
-                <span class="temp-unit">°C</span>
-            </div>
-            <div class="temp-bar-bg">
-                <div id="temp-bar" class="temp-bar"></div>
-            </div>
-            <div id="vent-hint" class="temp-hint">
-                Press <kbd>G</kbd> to vent heat when critical
-            </div>
-        </div>
+        
 
     </aside>
 
@@ -650,12 +621,7 @@
         const tempStatusEl = document.getElementById('temp-status');
 
         let currentState = null;
-
-        // Set once the overheat explosion has fired; the fail flow
-        // must only trigger a single time per session.
-        let experimentFailed = false;
-
-        // True while the pause screen is up.
+// True while the pause screen is up.
         let isPaused = false;
 
 
@@ -1343,47 +1309,98 @@
 
 
         // ============================================================
-        // 32. GOLD HIGHLIGHT
-        // ============================================================
+        // 32. RED ARROW POINTERS
+
+        function createTargetArrow(object) {
+            const arrow = new THREE.Group();
+
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xff2020,
+                depthTest: false,
+                depthWrite: false,
+                toneMapped: false
+            });
+
+            const shaft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.025, 0.025, 0.28, 12),
+                material
+            );
+            shaft.position.y = -0.14;
+
+            const tip = new THREE.Mesh(
+                new THREE.ConeGeometry(0.10, 0.20, 12),
+                material
+            );
+            tip.rotation.x = Math.PI;
+            tip.position.y = -0.38;
+
+            shaft.renderOrder = 999;
+            tip.renderOrder = 999;
+
+            arrow.add(shaft, tip);
+
+            arrow.update = () => {
+                if (!object) return;
+
+                const bounds = new THREE.Box3().setFromObject(object);
+                const center = bounds.getCenter(new THREE.Vector3());
+
+                arrow.position.set(
+                    center.x,
+                    bounds.max.y + 0.58,
+                    center.z
+                );
+            };
+
+            arrow.update();
+            return arrow;
+        }
+
+
+        function disposeTargetArrow(arrow) {
+            arrow.traverse(child => {
+                if (!child.isMesh) return;
+
+                child.geometry.dispose();
+
+                if (Array.isArray(child.material)) {
+                    child.material.forEach(material => material.dispose());
+                } else {
+                    child.material.dispose();
+                }
+            });
+        }
+
 
         function clearHighlight() {
-
             if (!highlightBox) return;
 
             scene.remove(highlightBox);
-
-            highlightBox.geometry.dispose();
-            highlightBox.material.dispose();
+            disposeTargetArrow(highlightBox);
 
             highlightBox = null;
             highlightedId = null;
-
         }
 
 
         function clearBoltGroupHighlight() {
-
-            for (const box of boltHighlightBoxes) {
-                scene.remove(box);
-                box.geometry.dispose();
-                box.material.dispose();
+            for (const arrow of boltHighlightBoxes) {
+                scene.remove(arrow);
+                disposeTargetArrow(arrow);
             }
 
             boltHighlightBoxes = [];
             boltGroupKey = '';
-
         }
 
 
         function showBoltGroupHighlight() {
-
-            // Rebuild only when the set of bolts or the phase changes.
             const key =
                 boltTargetIds.join(',') +
                 (awaitingBoltReinstall ? '|install' : '|remove');
 
             if (key === boltGroupKey) {
-                boltHighlightBoxes.forEach(box => box.update());
+                boltHighlightBoxes.forEach(arrow => arrow.update());
                 return;
             }
 
@@ -1391,46 +1408,29 @@
             clearHighlight();
 
             for (const boltId of boltTargetIds) {
-
-                // Removal outlines the bolt itself; reassembly outlines
-                // the empty hole where it was.
                 const object = awaitingBoltReinstall
                     ? boltSlots[boltId]
                     : components[boltId];
 
                 if (!object) continue;
 
-                const box = new THREE.BoxHelper(object, 0xFFD700);
-
-                box.material.depthTest = false;
-                box.material.transparent = true;
-                box.material.opacity = 0.95;
-
-                scene.add(box);
-                boltHighlightBoxes.push(box);
-
+                const arrow = createTargetArrow(object);
+                scene.add(arrow);
+                boltHighlightBoxes.push(arrow);
             }
 
             boltGroupKey = key;
-
         }
 
 
         function updateHighlight() {
-
-            // Bolt phase: outline every bolt that still needs
-            // clicking, not just the first one.
             if (
                 boltTargetIds.length > 0 &&
                 boltTargetIds.includes(targetId)
             ) {
-
                 showBoltGroupHighlight();
-
                 selectedElement.textContent = 'CASE BOLTS';
-
                 return;
-
             }
 
             if (boltHighlightBoxes.length > 0) {
@@ -1438,9 +1438,6 @@
                 highlightedId = null;
             }
 
-            // Guidance must never disappear just because the pointer
-            // happens to pass over another object. In guided conditions
-            // targetId is the required part and always takes priority.
             const id = targetId || hoveredId;
 
             if (id === highlightedId) {
@@ -1470,8 +1467,6 @@
                     : components[id]?.userData.focus ?? components[id])
                 : null;
 
-            // The glass gets no outline while any bolt still holds
-            // it, even when it is the part the step is asking for.
             const isBoltedGlass =
                 id === 'glass_panel' &&
                 removedCaseBolts.size < CASE_BOLT_IDS.length;
@@ -1482,26 +1477,14 @@
                 !isBoltedGlass &&
                 (isEmptySlot || components[id].visible)
             ) {
-
-                highlightBox = new THREE.BoxHelper(
-                    object,
-                    0xFFD700
-                );
-
-                highlightBox.material.depthTest = false;
-                highlightBox.material.transparent = true;
-                highlightBox.material.opacity = 0.95;
-
+                highlightBox = createTargetArrow(object);
                 scene.add(highlightBox);
-
                 highlightedId = id;
-
             }
 
             selectedElement.textContent = id
                 ? id.replaceAll('_', ' ').toUpperCase()
                 : 'PC COMPONENTS';
-
         }
 
 
@@ -1802,6 +1785,34 @@
 
 
         // ============================================================
+        // VOICE GUIDANCE
+        // ============================================================
+
+        let lastSpokenInstruction = null;
+
+        function speakInstruction(instruction) {
+            const text = String(instruction || '').trim();
+
+            if (!text || text === lastSpokenInstruction) return;
+            if (!('speechSynthesis' in window)) return;
+
+            lastSpokenInstruction = text;
+
+            window.speechSynthesis.cancel();
+
+            const spokenText = text
+    .replace(/\bPSU\b/gi, 'P. S. U.')
+    .replace(/\bPCIe\b/gi, 'P. C. I. E.');
+            const utterance = new SpeechSynthesisUtterance(spokenText);
+            utterance.lang = 'en-GB';
+            utterance.rate = 0.95;
+            utterance.pitch = 1;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+
+        // ============================================================
         // 35. UPDATE INSTRUCTION PANEL
         // ============================================================
 
@@ -1817,27 +1828,6 @@
 
                 targetId = null;
                 updateHighlight();
-
-                return;
-            }
-
-
-            if (state.status === 'aborted') {
-
-                // The gauge hit its maximum: explode once, then show
-                // the fail screen. Polling keeps running but the
-                // session is over, so nothing else is updated.
-                if (!experimentFailed) {
-
-                    experimentFailed = true;
-
-                    // The failed attempt is also part of the
-                    // participant's data, so it is saved too.
-                    saveProgress();
-
-                    triggerExplosion();
-
-                }
 
                 return;
             }
@@ -1864,8 +1854,7 @@
                 if (
                     state.expected_action === 'remove' &&
                     (state.highlight?.component_id === 'glass_panel' ||
-                        state.correct_component_id === 'glass_panel') &&
-                    removedCaseBolts.size > 0
+                        state.correct_component_id === 'glass_panel')
                 ) {
                     instructionElement.textContent +=
                         ' Remove all 4 hex bolts on the case frame around the glass first. Click each bolt individually; the panel unlocks when the last bolt is removed.';
@@ -1873,37 +1862,12 @@
 
             }
 
+            speakInstruction(instructionElement.textContent);
 
             statusElement.textContent =
                 `Elapsed: ${state.elapsed_ms ?? 0} ms`;
 
 
-            // --- NEW: TEMPERATURE MONITOR LOGIC ---
-            const secondary = state.secondary || {};
-            // Map backend 0.0-1.0 gauge value to realistic 40°C - 100°C scale
-            const tempC = 40 + (secondary.value * 60);
-            tempValueEl.textContent = tempC.toFixed(1);
-            tempBarEl.style.width = `${secondary.value * 100}%`;
-
-            if (tempC > 85) {
-                tempMonitor.classList.add('temp-critical');
-                tempBarEl.style.background = '#ef4444'; // Red
-                tempStatusEl.textContent = 'CRITICAL';
-                tempStatusEl.style.color = '#ef4444';
-                tempValueEl.style.color = '#ef4444';
-            } else if (tempC > 75) {
-                tempMonitor.classList.remove('temp-critical');
-                tempBarEl.style.background = '#facc15'; // Yellow
-                tempStatusEl.textContent = 'WARNING';
-                tempStatusEl.style.color = '#facc15';
-                tempValueEl.style.color = '#facc15';
-            } else {
-                tempMonitor.classList.remove('temp-critical');
-                tempBarEl.style.background = '#4ade80'; // Green
-                tempStatusEl.textContent = 'NORMAL';
-                tempStatusEl.style.color = '#4ade80';
-                tempValueEl.style.color = '#e6e6e6';
-            }
 
 
             // Show which condition is running.
@@ -2062,135 +2026,20 @@
 
 
         // ============================================================
-        // 37. SECONDARY TASK — SPACEBAR
-        // ============================================================
-
-        // The vent key can only fire once every 5 seconds; the
-        // backend enforces the same cooldown authoritatively.
-        const VENT_COOLDOWN_MS = 5000;
-
-        let lastVentAt = -Infinity;
-
-        const ventHintElement =
-            document.getElementById('vent-hint');
-
-        const ventHintDefault = ventHintElement.innerHTML;
-
-        let ventCooldownTimer = null;
-
-
-        function showVentCooldown(remainingSeconds) {
-
-            ventHintElement.innerHTML =
-                `Vent recharging: <strong>${remainingSeconds}s</strong>`;
-
-            if (ventCooldownTimer) {
-                clearTimeout(ventCooldownTimer);
-            }
-
-            ventCooldownTimer = setTimeout(
-                showVentCooldown,
-                1000,
-                remainingSeconds - 1
-            );
-
-            if (remainingSeconds <= 1) {
-
-                clearTimeout(ventCooldownTimer);
-
-                ventCooldownTimer = null;
-
-                ventHintElement.innerHTML = ventHintDefault;
-
-            }
-
-        }
-
-
-        document.addEventListener('keydown', async (event) => {
-
+        // Keyboard pause and resume.
+        document.addEventListener('keydown', (event) => {
             if (
                 (event.code === 'KeyP' || event.code === 'Escape') &&
-                !event.repeat &&
-                !event.ctrlKey &&
-                !event.metaKey
+                !event.repeat
             ) {
-
                 event.preventDefault();
-
                 setPaused(!isPaused);
-
-                return;
-
             }
-
-            if (
-                event.code === 'KeyG' &&
-                !event.repeat &&
-                !isPaused
-            ) {
-
-                event.preventDefault();
-
-                const now = performance.now();
-
-                if (now - lastVentAt < VENT_COOLDOWN_MS) {
-
-                    const remaining = Math.ceil(
-                        (VENT_COOLDOWN_MS - (now - lastVentAt)) / 1000
-                    );
-
-                    showVentCooldown(remaining);
-
-                    return;
-
-                }
-
-                try {
-
-                    const response = await fetch('/secondary', {
-                        method: 'POST'
-                    });
-
-                    const data = await response.json();
-
-                    // Only a press the server accepted (a real vent)
-                    // starts the cooldown, so wasted presses while
-                    // the gauge is in the target band cost nothing.
-                    if (data.vented) {
-
-                        lastVentAt = now;
-
-                        showVentCooldown(5);
-
-                    }
-
-                } catch (error) {
-
-                    console.error(
-                        'Secondary task request failed:',
-                        error
-                    );
-
-                }
-
-            }
-
         });
 
 
-        // ============================================================
         // 37b. OVERHEAT EXPLOSION, SOUND AND FAIL SCREEN
         // ============================================================
-
-        const failScreen =
-            document.getElementById('fail-screen');
-
-        const flashElement =
-            document.getElementById('explosion-flash');
-
-        const restartButton =
-            document.getElementById('restart-btn');
 
         const completeScreen =
             document.getElementById('complete-screen');
@@ -2428,155 +2277,6 @@
         }
 
 
-        // Fiery debris burst, advanced every frame in animate().
-        let explosion = null;
-
-        // Seconds of camera shake left; set by the explosion.
-        let shakeTime = 0;
-
-
-        function triggerExplosion() {
-
-            playExplosionSound();
-
-            // Screen flash.
-            flashElement.classList.remove('blast');
-
-            void flashElement.offsetWidth; // restart animation
-
-            flashElement.classList.add('blast');
-
-            // Debris particles bursting out of the case.
-            const count = 420;
-
-            const positions = new Float32Array(count * 3);
-
-            const colors = new Float32Array(count * 3);
-
-            const velocities = [];
-
-            const origin = new THREE.Vector3(0, 0.2, 0);
-
-            const fireColors = [
-                new THREE.Color(0xff5522),
-                new THREE.Color(0xff8833),
-                new THREE.Color(0xffcc55),
-                new THREE.Color(0xdd2211)
-            ];
-
-            for (let i = 0; i < count; i++) {
-
-                positions[i * 3] = origin.x;
-                positions[i * 3 + 1] = origin.y;
-                positions[i * 3 + 2] = origin.z;
-
-                const dir = new THREE.Vector3(
-                    Math.random() * 2 - 1,
-                    Math.random() * 2 - 1,
-                    Math.random() * 2 - 1
-                ).normalize();
-
-                // Bias the burst upward, like a real blast.
-                dir.y = Math.abs(dir.y) * 1.4 + 0.25;
-
-                dir.normalize();
-
-                const speed = 1.5 + Math.random() * 5.5;
-
-                velocities.push(dir.multiplyScalar(speed));
-
-                const color = fireColors[
-                    Math.floor(Math.random() * fireColors.length)
-                ];
-
-                colors[i * 3] = color.r;
-                colors[i * 3 + 1] = color.g;
-                colors[i * 3 + 2] = color.b;
-
-            }
-
-            const geometry = new THREE.BufferGeometry();
-
-            geometry.setAttribute(
-                'position',
-                new THREE.BufferAttribute(positions, 3)
-            );
-
-            geometry.setAttribute(
-                'color',
-                new THREE.BufferAttribute(colors, 3)
-            );
-
-            const material = new THREE.PointsMaterial({
-                size: 0.17,
-                vertexColors: true,
-                transparent: true,
-                opacity: 1,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending
-            });
-
-            const points = new THREE.Points(
-                geometry,
-                material
-            );
-
-            scene.add(points);
-
-            explosion = {
-                points: points,
-                velocities: velocities,
-                age: 0,
-                duration: 3.5
-            };
-
-            shakeTime = 1.1;
-
-            // Let the blast play out before the overlay appears.
-            setTimeout(() => {
-
-                failScreen.classList.add('visible');
-
-            }, 1500);
-
-        }
-
-
-        restartButton.addEventListener('click', () => {
-
-            failScreen.classList.remove('visible');
-
-            completeScreen.classList.remove('visible');
-
-            experimentFailed = false;
-
-            completeScreenShown = false;
-
-            progressSaved = false;
-
-            if (explosion) {
-
-                scene.remove(explosion.points);
-
-                explosion.points.geometry.dispose();
-
-                explosion.points.material.dispose();
-
-                explosion = null;
-
-            }
-
-            shakeTime = 0;
-
-            modelRoot.position.set(0, modelBaseY, 0);
-
-            hazardElement.style.display = 'none';
-
-            startApplication();
-
-        });
-
-
         // ============================================================
         // 37c. PAUSE AND RESUME
         // ============================================================
@@ -2600,47 +2300,22 @@
 
 
         function showPaused(paused) {
-
             if (paused === isPaused) return;
 
             isPaused = paused;
-
             pauseScreen.classList.toggle('visible', paused);
-
             controls.enabled = !paused;
-
             pointerStart = null;
 
             if (paused) {
-
                 pausedAt = performance.now();
-
-                // Freeze the vent recharge countdown.
-                clearTimeout(ventCooldownTimer);
-
-                ventCooldownTimer = null;
-
                 resumeButton.focus();
-
             } else {
-
                 resumeButton.blur();
-
-                lastVentAt += performance.now() - pausedAt;
-
-                const remaining = Math.ceil(
-                    (VENT_COOLDOWN_MS - (performance.now() - lastVentAt)) / 1000
-                );
-
-                if (remaining > 0) {
-                    showVentCooldown(remaining);
-                } else {
-                    ventHintElement.innerHTML = ventHintDefault;
-                }
-
             }
-
         }
+
+
 
 
         async function setPaused(paused) {
@@ -2769,78 +2444,6 @@
             lastFrameTime = now;
 
             const t = now * 0.001;
-
-            // Explosion debris: fly outward, fall under gravity and
-            // fade, then clean themselves up when done.
-            if (explosion) {
-
-                explosion.age += dt;
-
-                const posAttr =
-                    explosion.points.geometry.attributes.position;
-
-                const arr = posAttr.array;
-
-                for (let i = 0; i < explosion.velocities.length; i++) {
-
-                    const v = explosion.velocities[i];
-
-                    // Gravity on y.
-                    v.y -= 4.5 * dt;
-
-                    arr[i * 3] += v.x * dt;
-                    arr[i * 3 + 1] += v.y * dt;
-                    arr[i * 3 + 2] += v.z * dt;
-
-                    // Debris settles on the floor.
-                    if (arr[i * 3 + 1] < DESK_Y) {
-                        arr[i * 3 + 1] = DESK_Y;
-                        v.y = 0;
-                        v.x *= 0.9;
-                        v.z *= 0.9;
-                    }
-
-                }
-
-                posAttr.needsUpdate = true;
-
-                explosion.points.material.opacity = Math.max(
-                    0,
-                    1 - explosion.age / explosion.duration
-                );
-
-                if (explosion.age >= explosion.duration) {
-
-                    scene.remove(explosion.points);
-
-                    explosion.points.geometry.dispose();
-
-                    explosion.points.material.dispose();
-
-                    explosion = null;
-
-                }
-
-            }
-
-            // Blast shake: jitter the whole model while it lasts.
-            if (shakeTime > 0) {
-
-                shakeTime -= dt;
-
-                const strength = Math.max(shakeTime, 0) * 0.12;
-
-                modelRoot.position.set(
-                    (Math.random() - 0.5) * strength,
-                    modelBaseY + (Math.random() - 0.5) * strength,
-                    (Math.random() - 0.5) * strength
-                );
-
-                if (shakeTime <= 0) {
-                    modelRoot.position.set(0, modelBaseY, 0);
-                }
-
-            }
 
             // Fans only spin while the PSU switch is on.
             // When it is turned off they ease to a stop.
@@ -2996,6 +2599,8 @@
 
                 hazardElement.style.display = 'none';
                 explanationElement.style.display = 'none';
+
+                lastSpokenInstruction = null;
 
                 updateUI(initialState);
 
