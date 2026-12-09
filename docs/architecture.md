@@ -2,56 +2,55 @@
 
 ## The rule that makes the study valid
 **One task engine for all three conditions.** `project11/controller.py`
-(`SessionController`) knows nothing about Tk and nothing about A/B/C. The
-conditions only change what the *screen* draws (`ui/guidance_panel.py`, the
-overlay in `ui/machine_canvas.py`). Every click is handled by the same code
-path in every condition, so differences in the logs come from the guidance,
-not from the engine.
+(`SessionController`) knows nothing about the browser and nothing about
+A/B/C. The conditions only change what the *screen* draws (the target
+overlay in B/C, the explanation text in C, both suppressed for A by the
+server). Every click is handled by the same code path in every condition,
+so differences in the logs come from the guidance, not from the engine.
 
 ## One action, end to end
 ```
-mouse click in the window
-  -> MachineCanvas._on_click_event   display pixel -> normalised source coords
-                                     (geometry.py); clicks in the letterbox
-                                     bars are dropped and never logged
-  -> MainWindow._on_machine_click    forwards (component_id, x, y)
-  -> SessionController.handle_click  1 completed/aborted?  -> IGNORED
-                                     2 double-click tail?  -> DOUBLE_CLICK_IGNORED
-                                       (same component within 350 ms of an
-                                       accepted action; logged, not an error)
-                                     3 hazard active?      -> HAZARD_RESPONSE
-                                     4 wrong component?    -> ACTION_REJECTED
-                                       (state untouched)
-                                     5 right component     -> ACTION_ACCEPTED,
-                                       next step presented
-  -> EventLogger.log                 one CSV row per event, monotonic numbering
+click in the SVG scene
+  -> app.js submitAction          bbox centre -> normalised source coords
+  -> POST /api/session/{sid}/action
+  -> SessionController.handle_click
+       1 completed/aborted?  -> IGNORED
+       2 double-click tail?  -> DOUBLE_CLICK_IGNORED
+           (same component within 350 ms of an accepted action;
+            logged, not an error)
+       3 wrong component?    -> ACTION_REJECTED (state untouched)
+       4 right component     -> ACTION_ACCEPTED, next step presented
+  -> EventLogger.log              one CSV row per event, monotonic numbering
 ```
 Every attempt ends in exactly one ACCEPTED / REJECTED / IGNORED row.
 
+The scripted hazard is answered by DISCHARGING (Space ->
+`POST .../discharge` -> `SessionController.discharge`), never by clicking.
+While the hazard is active and unanswered, the same discharge resolves it
+(HAZARD_RESPONSE); otherwise it is the recurring secondary task
+(SECONDARY_DISCHARGE, outcome says whether it cleared a full charge).
+
 ## Modules
-| module | job | knows about Tk? |
+| module | job | knows about the browser? |
 |---|---|---|
 | `project11/models.py` | data classes: Condition, Procedure, Step, Event | no |
 | `project11/procedure_loader.py` | load + validate procedure JSON, clear errors | no |
-| `project11/geometry.py` | letterbox maths, click mapping | no |
 | `project11/scheduler.py` | pause-aware timers and elapsed time | no |
 | `project11/hazard.py` | scripted hazard state machine | no |
-| `project11/secondary_task.py` | drifting gauge | no |
+| `project11/secondary_task.py` | static-charge build-up (15 s), discharge | no |
 | `project11/event_logger.py` | the ONLY writer of experiment events | no |
 | `project11/controller.py` | task/session rules, one engine for A/B/C | no |
-| `project11/ui/*` | Tkinter screens; redraw from controller state | yes |
+| `webapp/server.py` | thin FastAPI adapter; serves the built frontend | yes |
+| `webapp/static/*` | HTML/CSS/JS + SVG scene; presentation only | yes |
 | `analysis/*` | validate + summarise CSV logs | no |
-| `tools/*` | panel generator, simulated participant, example data | no |
+| `tools/*` | simulated participant, example data | no |
 
-Everything left of `ui/` is the backend. If the interface is rebuilt in
-JS/CSS/HTML, only the `ui/` package is replaced; the engine, the logger and
-the analysis pipeline stay as they are, behind a small API server.
+Everything in `project11/` is the backend. The frontend never decides what
+is a correct action; it renders state and forwards input.
 
 ## Tools
-`tools/make_training_panel.py` draws the fictional panel AND writes the
-procedure JSONs from one Python spec, so the clickable regions can never
-drift away from the picture. The three variants share the same 8-step shape
-and nearly the same cursor travel (see the `travel()` function).
-`tools/simulated_participant.py` plays the real controller with a fake clock,
-so example data is produced in milliseconds and the analysis pipeline can be
-tested without a human.
+`tools/simulated_participant.py` plays the real controller with a fake
+clock, so example data is produced in milliseconds and the analysis
+pipeline can be tested without a human.
+`tools/generate_example_data.py` writes a small fake study under
+`data/example/` for the analysis pipeline.

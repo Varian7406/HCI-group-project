@@ -43,16 +43,40 @@ class Step:
 class HazardConfig:
     trigger_after_step: Optional[str]
     message: str
-    correct_component_id: str
+    # The scripted hazard is answered by DISCHARGING (Space), not by clicking
+    # a component; the field names the action that resolves it.
+    correct_action: str = "discharge"
     response_window_ms: int = 6000
 
 
 @dataclass(frozen=True)
 class SecondaryConfig:
-    kind: str = "gauge"
-    drift_per_second: float = 0.08
-    target_band: Tuple[float, float] = (0.45, 0.55)
+    kind: str = "charge"
+    charge_seconds: float = 15.0
     correct_key: str = "Space"
+    # How long the charge may sit at 100% before the run is aborted as an
+    # overheat/ESD failure (R08).  A discharge inside the window is the
+    # correct response; sitting full past it ends the session cleanly.
+    overheat_grace_ms: int = 6000
+
+
+@dataclass(frozen=True)
+class FastenerCycle:
+    """The case-fastener cycle around the panel step (ported from GeorgiEdit).
+
+    Fasteners (screws or bolts) hold one panel component.  They never advance
+    a step by being clicked as free interactions; every attempt is logged.
+    Two procedure styles are supported:
+
+    - fasteners as their own remove/install STEPS (our pc_* procedures): the
+      engine tracks them as "out" once their remove step completes, and after
+      the panel's install step they may be put back as free interactions.
+    - fasteners as free interactions only (GeorgiEdit's glass panel): removal
+      is allowed only while the current step asks for the panel to come off,
+      and the panel's remove step is rejected until every fastener is out.
+    """
+    panel: str
+    fasteners: List[str]
 
 
 @dataclass
@@ -66,6 +90,7 @@ class Procedure:
     steps: List[Step]
     hazard: HazardConfig
     secondary: SecondaryConfig = field(default_factory=SecondaryConfig)
+    fastener_cycle: Optional[FastenerCycle] = None
 
     def component_by_id(self, cid: str) -> Optional[Component]:
         for c in self.components:
@@ -95,6 +120,3 @@ class Event:
     outcome: str = ""
     x_source: float = 0.0
     y_source: float = 0.0
-    duration_ms: int = 0
-    mistakes: int = 0
-    details: str = ""

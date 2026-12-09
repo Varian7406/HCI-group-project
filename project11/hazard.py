@@ -32,26 +32,23 @@ class HazardManager:
     def armed(self) -> bool:
         return self._armed and not self.state.active and not self.state.responded
 
-    def shift(self, delta_ms: int) -> None:
-        """Skip over a pause, so it adds no response time."""
-        if self.state.active and not self.state.responded:
-            self.state.presented_at_ms += delta_ms
-
     def present(self, now_ms: int) -> None:
         self.state.active = True
         self.state.presented_at_ms = now_ms
 
-    def respond(self, component_id: str, now_ms: int) -> None:
+    def respond(self, action: str, now_ms: int) -> None:
         if not self.state.active or self.state.responded:
             return
+        self.state.active = False
         self.state.responded = True
         self.state.response_at_ms = now_ms
-        self.state.correct = (component_id == self.cfg.correct_component_id)
+        self.state.correct = (action == self.cfg.correct_action)
 
     def miss_if_expired(self, now_ms: int) -> bool:
         if not self.state.active or self.state.responded:
             return False
         if now_ms - self.state.presented_at_ms >= self.cfg.response_window_ms:
+            self.state.active = False
             self.state.responded = True
             self.state.correct = False
             return True

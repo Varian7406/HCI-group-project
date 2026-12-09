@@ -1,2 +1,6 @@
+# Development: runtime plus the test-suite dependencies.
+# (httpx is what starlette's TestClient imports; the httpx2 fork does NOT
+# provide the httpx module and cannot satisfy it.)
 -r requirements.txt
 pytest==8.3.3
+httpx
