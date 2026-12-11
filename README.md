@@ -23,9 +23,9 @@ Everything on screen is a SIMULATION: the static hazard is scripted, the
 and opens your browser. Logs land in `data/raw-local/<session_id>/`.
 
 ### Without make (e.g. Windows)
-- Download the repository as ZIP
-- Extract ZIP and run `install.exe`
-
+    python -m venv .venv
+    .venv\Scripts\python -m pip install -r requirements-dev.txt
+    .venv\Scripts\python tools\serve.py
 `tools/serve.py` starts uvicorn and opens the browser; `--port 8080` changes
 the port. On any OS you can also run uvicorn directly:
 `python -m uvicorn webapp.server:app --port 8000`.
