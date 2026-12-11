@@ -23,6 +23,7 @@ Everything on screen is a SIMULATION: the static hazard is scripted, the
 and opens your browser. Logs land in `data/raw-local/<session_id>/`.
 
 ### Without make (e.g. Windows)
+- Check if you have Python Install Manager from Microsoft Store; install it if you don't have it
 - Download the repository as ZIP or clone the repository
 - If installed as ZIP: extract the ZIP
 - Run `install.exe` that comes with the folder
