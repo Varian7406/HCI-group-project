@@ -29,43 +29,46 @@ export default function WelcomeSplash({ onContinue }) {
     if (!el) return undefined;
     const onEnded = () => setPlaying(false);
     el.addEventListener("ended", onEnded);
-    return () => el.removeEventListener("ended", onEnded);
-  }, []);
+    return (
+    <section className={`welcome-shell ${showControls ? "welcome-shell-expanded" : ""}`}>
+      <div className="welcome-visual" aria-hidden="true">
+        <div className="welcome-visual-grid" />
+        <div className="welcome-kicker"><span className="welcome-live-dot" /> VIRTUAL WORKSHOP · PROJECT 11</div>
+        <div className="welcome-machine-wrap">
+          <div className="welcome-machine-glow" />
+          <div className="welcome-machine">
+            <div className="welcome-machine-top" />
+            <div className="welcome-machine-glass">
+              <div className="welcome-fan welcome-fan-one"><i /><i /><i /></div>
+              <div className="welcome-fan welcome-fan-two"><i /><i /><i /></div>
+              <div className="welcome-fan welcome-fan-three"><i /><i /><i /></div>
+              <div className="welcome-machine-board"><span /><span /><span /><b /></div>
+            </div>
+            <div className="welcome-machine-front"><span /><span /><span /></div>
+            <div className="welcome-machine-foot" />
+          </div>
+          <div className="welcome-orbit welcome-orbit-one" />
+          <div className="welcome-orbit welcome-orbit-two" />
+        </div>
+        <div className="welcome-visual-caption">
+          <span className="welcome-caption-mark">P11</span>
+          <span><strong>Hands-on. Step by step.</strong><small>A simulated PC maintenance experience</small></span>
+        </div>
+      </div>
 
-  const toggle = () => {
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) {
-      el.pause();
-      setPlaying(false);
-    } else {
-      el.play();
-      setPlaying(true);
-    }
-  };
-
-  return (
-    <section className={CARD}>
-      {/* soft brand wash behind the heading */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-40 bg-gradient-to-b from-[#e9f1ff] to-transparent" />
-
-      <div className="relative z-10 px-9 pb-8 pt-9">
+      <div className="welcome-content">
         <p className="eyebrow mb-3">Simulated maintenance study</p>
-        <h1 className="text-3xl font-extrabold leading-[1.08] text-ink">
-          One Step
-          <br />
-          at a Time
-        </h1>
-        <p className="mt-3 max-w-[26rem] text-base text-muted">
+        <h1 className="welcome-title">One Step<br /><span>at a Time.</span></h1>
+        <p className="welcome-intro">
           A short guided PC-maintenance task. Follow the steps at your own pace; nothing you do here can damage real hardware.
         </p>
 
-        <div className="mt-7 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+        <div className="welcome-audio">
           <button
             onClick={toggle}
             aria-pressed={playing}
             aria-label={playing ? "Pause briefing" : "Listen to briefing"}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accentdeep text-white transition-colors hover:bg-accent"
+            className="welcome-play"
           >
             {playing ? (
               <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
@@ -82,36 +85,30 @@ export default function WelcomeSplash({ onContinue }) {
             <p className="text-[0.98rem] font-bold leading-tight text-ink">
               {playing ? "Pause briefing" : "Listen to briefing"}
             </p>
-            <p className="text-sm text-muted">Spoken welcome, about a minute. The transcript is below.</p>
+            <p className="text-sm text-muted">A short spoken introduction · transcript below</p>
           </div>
+          <span className="welcome-audio-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
         </div>
-        {/* Preloaded here so the first click plays instantly; never autoplays. */}
         <audio ref={audioRef} src={BRIEFING_URL} preload="auto" />
 
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="eyebrow mb-2">Transcript</p>
+        <div className="welcome-transcript">
+          <p className="eyebrow mb-2">Your briefing</p>
           <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{BRIEFING_SCRIPT}</p>
         </div>
 
-        <button
-          onClick={onContinue}
-          className="mt-6 w-full rounded-xl bg-gradient-to-b from-accent to-accentdeep px-4 py-3 text-base font-bold text-white shadow-[0_10px_24px_-12px_rgba(28,78,216,.9)] transition hover:brightness-110"
-        >
-          Continue to session setup
+        <button onClick={onContinue} className="welcome-continue">
+          Continue to session setup <span aria-hidden="true">→</span>
         </button>
-
-        {/* Every control the simulation actually listens for (3D view and
-            session keys); hidden until asked for, so the menu stays small. */}
         <button
           onClick={() => setShowControls((v) => !v)}
           aria-expanded={showControls}
-          className="mt-2 w-full rounded-xl border border-transparent px-4 py-2 text-sm font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+          className="welcome-controls"
         >
-          {showControls ? "Hide controls" : "Controls"}
+          {showControls ? "Hide controls" : "View controls"} <span aria-hidden="true">{showControls ? "−" : "+"}</span>
         </button>
 
         {showControls && (
-          <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="welcome-controls-panel">
             <p className="eyebrow mb-2">Controls</p>
             <dl className="space-y-2 text-sm text-ink">
               {[
@@ -131,5 +128,4 @@ export default function WelcomeSplash({ onContinue }) {
         )}
       </div>
     </section>
-  );
-}
+  );}
