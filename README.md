@@ -26,7 +26,7 @@ and opens your browser. Logs land in `data/raw-local/<session_id>/`.
 - Download the repository as ZIP or clone the repository
 - If installed as ZIP: extract the ZIP
 - Run `install.exe` that comes with the folder
-- NOTE: Windows will prevent the executable from running as it is an unsigned, so you will have to manually allow it to run
+- NOTE: Windows will prevent the executable from running as it is unsigned, so you will have to manually allow it to run
 
 `tools/serve.py` starts uvicorn and opens the browser; `--port 8080` changes
 the port. On any OS you can also run uvicorn directly:
