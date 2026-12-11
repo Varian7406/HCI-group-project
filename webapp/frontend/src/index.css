@@ -674,7 +674,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .pc-pane::before,
-  #root > div main section.rounded-\\[1\\.4rem\\] {
+  #root > div main section {
     animation: none;
   }
   .guidance > div,
