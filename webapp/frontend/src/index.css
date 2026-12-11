@@ -512,3 +512,174 @@ html.hc .cb-select option {
   color: #fff;
   background: #000;
 }
+
+
+/* ---------- Workshop atmosphere and interface polish ---------- */
+/* Presentation-only styling: experiment state, condition content and
+   participant actions remain owned by React/the server. */
+
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(58, 130, 205, 0.18), transparent 34rem),
+    radial-gradient(ellipse at 88% 92%, rgba(25, 93, 150, 0.13), transparent 38rem),
+    linear-gradient(145deg, #eaf2fb 0%, #dce8f5 48%, #cbdced 100%);
+}
+
+#root > div > header {
+  position: relative;
+  z-index: 40;
+  min-height: 4.7rem;
+  background: linear-gradient(105deg, rgba(255,255,255,.97), rgba(242,248,255,.94)) !important;
+  border-bottom: 1px solid rgba(123, 155, 190, .34);
+  box-shadow: 0 8px 28px rgba(27, 55, 88, .09);
+}
+
+#root > div > header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #55a6ed 22%, #6dd6dc 52%, #477ee5 78%, transparent);
+  opacity: .7;
+  pointer-events: none;
+}
+
+#root > div > header h1 {
+  letter-spacing: -.035em;
+}
+
+#root > div > header nav > span {
+  box-shadow: 0 5px 16px rgba(18, 45, 80, .2);
+}
+
+.pc-pane {
+  isolation: isolate;
+  border: 1px solid rgba(147, 177, 207, .35);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(74, 133, 188, .20), transparent 52%),
+    linear-gradient(145deg, #101c2c 0%, #172b40 48%, #0c1726 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.10),
+    0 22px 55px rgba(18, 39, 65, .22);
+}
+
+.pc-pane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(72, 173, 255, .13), transparent 22rem),
+    radial-gradient(circle at 82% 78%, rgba(52, 211, 207, .10), transparent 24rem);
+  animation: bench-breathe 9s ease-in-out infinite alternate;
+}
+
+.pc-pane canvas {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes bench-breathe {
+  from { opacity: .55; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.035); }
+}
+
+.guidance {
+  padding: .15rem .15rem .35rem 0;
+  scrollbar-width: thin;
+  scrollbar-color: #9db5d0 transparent;
+}
+
+.guidance > div {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(151, 177, 204, .42) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(246,250,255,.97)) !important;
+  box-shadow:
+    0 2px 5px rgba(21, 48, 79, .045),
+    0 16px 34px -23px rgba(19, 53, 88, .38) !important;
+  transition: box-shadow .22s ease, transform .22s ease;
+}
+
+.guidance > div:hover {
+  box-shadow:
+    0 4px 10px rgba(21, 48, 79, .07),
+    0 20px 38px -22px rgba(19, 53, 88, .42) !important;
+}
+
+.guidance .eyebrow {
+  color: #42658c;
+}
+
+.guidance button,
+#root > div button {
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    filter .18s ease,
+    background-color .18s ease;
+}
+
+.guidance button:hover:not(:disabled),
+#root > div button:hover:not(:disabled) {
+  filter: brightness(1.035);
+}
+
+.guidance button:active:not(:disabled),
+#root > div button:active:not(:disabled) {
+  transform: translateY(1px) scale(.99);
+}
+
+.guidance button:focus-visible,
+#root > div button:focus-visible,
+.guidance select:focus-visible,
+.guidance input:focus-visible {
+  outline: 3px solid rgba(47, 111, 237, .42);
+  outline-offset: 3px;
+}
+
+#root > div main > div > section:not(.pc-pane) {
+  animation: screen-arrive .45s cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes screen-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#root > div main section.rounded-\[1\.4rem\] {
+  border: 1px solid rgba(255,255,255,.82);
+  box-shadow:
+    0 2px 5px rgba(21,48,79,.05),
+    0 28px 70px -30px rgba(24,62,103,.38);
+}
+
+#root > div main section.rounded-\[1\.4rem\] h1,
+#root > div main section.rounded-\[1\.4rem\] h2 {
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+
+@media (max-width: 900px) {
+  #root > div > header {
+    min-height: auto;
+    flex-wrap: wrap;
+  }
+  .pc-pane {
+    min-height: 22rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-pane::before,
+  #root > div main section.rounded-\\[1\\.4rem\\] {
+    animation: none;
+  }
+  .guidance > div,
+  .guidance button,
+  #root > div button {
+    transition: none;
+  }
+}
