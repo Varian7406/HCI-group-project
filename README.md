@@ -24,7 +24,8 @@ and opens your browser. Logs land in `data/raw-local/<session_id>/`.
 
 ### Without make (e.g. Windows)
 - Download the repository as ZIP or clone the repository
-- Run `install.exe`
+- If installed as ZIP: extract the ZIP
+- Run `install.exe` that comes with the folder
 
 `tools/serve.py` starts uvicorn and opens the browser; `--port 8080` changes
 the port. On any OS you can also run uvicorn directly:
