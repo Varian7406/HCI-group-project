@@ -1,0 +1,2 @@
+session_id,participant_code,condition,task_id,is_practice,outcome,failure_reason,elapsed_ms,steps_completed,total_steps,wrong_clicks,hints_taken,secondary_corrections,secondary_opportunities,secondary_misses,ended_at
+da0bd20c846a,GUEST,A,task_01,True,completed,,114721,20,20,12,0,0,5,5,2026-12-13T21:08:31+00:00
