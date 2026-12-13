@@ -26,7 +26,7 @@ and opens your browser. Logs land in `data/raw-local/<session_id>/`.
 - Check if you have Python Install Manager from Microsoft Store; install it if you don't have it
 - Download the repository as ZIP or clone the repository
 - If installed as ZIP: extract the ZIP
-- Run `install.exe` that comes with the folder
+- Run `install.bat` that comes with the folder
 - NOTE: Windows will prevent the executable from running as it is unsigned, so you will have to manually allow it to run
 
 `tools/serve.py` starts uvicorn and opens the browser; `--port 8080` changes
