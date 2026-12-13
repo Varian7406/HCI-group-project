@@ -1,4 +1,7 @@
 """Event logger: the ONLY component that writes experiment events."""
+
+# Writes the CSV. Every row, every time, no cleverness - an experiment
+# log you cannot replay afterwards is decoration, not data.
 import csv
 from dataclasses import asdict
 from pathlib import Path
@@ -13,6 +16,8 @@ FIELDS = [
     "event_number", "elapsed_ms", "event_type",
     "step_id", "component_id", "outcome",
     "x_source", "y_source",
+    # schema_version 2 (appended)
+    "step_index", "timestamp",
 ]
 
 
@@ -23,6 +28,9 @@ class EventLogger:
         self._file = None
         self._writer = None
         self._n = 0
+        # Every row is also kept in memory so the session can be exported
+        # (JSON / readable CSV) at the end without re-parsing the file.
+        self.rows: list = []
         self._open()
 
     def _open(self) -> None:
@@ -38,8 +46,12 @@ class EventLogger:
     def log(self, event: Event) -> None:
         self._n += 1
         event.event_number = self._n
+        row = asdict(event)
+        self.rows.append(row)
+        if self._writer is None:        # logger already closed: keep memory only
+            return
         try:
-            self._writer.writerow(asdict(event))
+            self._writer.writerow(row)
             # Every event is flushed at once: a crash must never cost data,
             # and sessions are a few hundred rows at most.
             self._file.flush()

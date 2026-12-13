@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from project11.models import Condition
-from project11.procedure_loader import load_procedure
+from project11.models import load_procedure
 from tools.simulated_participant import BotProfile, simulate_attempt
 
 N_PARTICIPANTS = 6

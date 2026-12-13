@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "procedure_id": "pc_fan",
-  "content_version": "draft-03",
+  "content_version": "draft-04",
   "image": "images/panel.png",
   "source": "FICTIONAL desktop-PC maintenance simulation. Illustrative only - not real maintenance advice. Hardware facts to be validated against an equipment source before the main study.",
   "components": [
@@ -117,7 +117,7 @@
     },
     {
       "id": "case_fan",
-      "label": "Front case fan",
+      "label": "Rear exhaust fan",
       "bounds": [
         0.8625,
         0.082,
@@ -153,6 +153,16 @@
         0.551,
         0.716,
         0.601
+      ]
+    },
+    {
+      "id": "gpu_bracket_screw",
+      "label": "PCIe slot bracket screw (rear of case)",
+      "bounds": [
+        0.105,
+        0.612,
+        0.145,
+        0.659
       ]
     },
     {
@@ -194,15 +204,49 @@
         0.83,
         0.594
       ]
+    },
+    {
+      "id": "power_button",
+      "label": "Front power button",
+      "bounds": [
+        0.882,
+        0.038,
+        0.937,
+        0.072
+      ]
+    },
+    {
+      "id": "mains_cable",
+      "label": "Mains power cable",
+      "bounds": [
+        0.01,
+        0.874,
+        0.036,
+        0.912
+      ]
     }
   ],
   "steps": [
+    {
+      "id": "p01_power",
+      "instruction": "Press the power button on the front panel until the PC shuts down.",
+      "expected_action": "press",
+      "component_id": "power_button",
+      "explanation": "The power button asks the operating system to shut down. Wait until the fans and the lights stop: the machine is now off, but the PSU is still connected to the mains."
+    },
     {
       "id": "s01",
       "instruction": "Flip the PSU rocker switch at the rear of the case to O (off).",
       "expected_action": "toggle",
       "component_id": "psu_switch",
       "explanation": "The switch isolates mains power from the motherboard. The board still carries standby voltage while the switch is on, so nothing is touched before this."
+    },
+    {
+      "id": "p02_cable",
+      "instruction": "Unplug the mains cable from the PSU socket at the back of the case.",
+      "expected_action": "disconnect",
+      "component_id": "mains_cable",
+      "explanation": "With the switch at O the cable is the last live link. Pulling the plug removes mains power completely, so nothing inside the case can carry voltage."
     },
     {
       "id": "s02",
@@ -241,7 +285,7 @@
     },
     {
       "id": "s07",
-      "instruction": "Unplug the front fan's cable from the SYS_FAN header.",
+      "instruction": "Unplug the rear fan's cable from the SYS_FAN header.",
       "expected_action": "disconnect",
       "component_id": "fan_header",
       "explanation": "The fan's power and tachometer lines run through this header. Unplugging first means no wire is stretched when the fan comes out."
@@ -331,11 +375,53 @@
       "explanation": "Closing the case before power is restored keeps dust out and the airflow path intact."
     },
     {
+      "id": "s19a",
+      "instruction": "Screw the top-left panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_1",
+      "explanation": "Screwing them back one at a time keeps the panel aligned while it seats."
+    },
+    {
+      "id": "s19b",
+      "instruction": "Screw the top-right panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_2",
+      "explanation": "Each thumbscrew is tightened individually, same as taking them out only in reverse."
+    },
+    {
+      "id": "s19c",
+      "instruction": "Screw the bottom-right panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_3",
+      "explanation": "Thumbscrews stay captive in the panel, so they cannot roll into the case or get lost."
+    },
+    {
+      "id": "s19d",
+      "instruction": "Screw the bottom-left panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_4",
+      "explanation": "With the last screw home the panel is held at all four corners again."
+    },
+    {
+      "id": "p13_cable",
+      "instruction": "Plug the mains cable back into the PSU socket.",
+      "expected_action": "connect",
+      "component_id": "mains_cable",
+      "explanation": "The cable goes in before the switch, so the PSU is powered from a known state and the socket is not loaded while it is being seated."
+    },
+    {
       "id": "s20",
       "instruction": "Flip the PSU power switch back to I (on).",
       "expected_action": "toggle",
       "component_id": "psu_switch",
       "explanation": "Power is restored only after every part is secured, and the new fan spins up on the next start."
+    },
+    {
+      "id": "p14_power",
+      "instruction": "Press the power button to start the PC.",
+      "expected_action": "press",
+      "component_id": "power_button",
+      "explanation": "The power button only works once the PSU switch is at I and the mains cable is plugged in. The fans spinning up confirm the machine is running again."
     }
   ],
   "hazard": {
@@ -343,5 +429,66 @@
     "message": "SIMULATED STATIC HAZARD: charge has built up on your wrist. Press Space to discharge before touching the fan!",
     "response_window_ms": 6000,
     "correct_action": "discharge"
-  }
+  },
+  "fastener_cycle": {
+    "panel": "side_panel",
+    "fasteners": [
+      "side_screw_1",
+      "side_screw_2",
+      "side_screw_3",
+      "side_screw_4"
+    ]
+  },
+  "order_groups": [
+    {
+      "kind": "steps",
+      "steps": [
+        "s01",
+        "p02_cable"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s02",
+        "s03",
+        "s04",
+        "s05"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s08",
+        "s09",
+        "s10",
+        "s11"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s14",
+        "s15",
+        "s16",
+        "s17"
+      ]
+    },
+    {
+      "kind": "steps",
+      "steps": [
+        "p13_cable",
+        "s20"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s19a",
+        "s19b",
+        "s19c",
+        "s19d"
+      ]
+    }
+  ]
 }

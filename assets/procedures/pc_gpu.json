@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "procedure_id": "pc_gpu",
-  "content_version": "draft-03",
+  "content_version": "draft-04",
   "image": "images/panel.png",
   "source": "FICTIONAL desktop-PC maintenance simulation. Illustrative only - not real maintenance advice. Hardware facts to be validated against an equipment source before the main study.",
   "components": [
@@ -86,6 +86,16 @@
       ]
     },
     {
+      "id": "gpu_bracket_screw",
+      "label": "PCIe slot bracket screw (rear of case)",
+      "bounds": [
+        0.105,
+        0.612,
+        0.145,
+        0.659
+      ]
+    },
+    {
       "id": "gpu_card",
       "label": "Graphics card",
       "bounds": [
@@ -127,7 +137,7 @@
     },
     {
       "id": "case_fan",
-      "label": "Front case fan",
+      "label": "Rear exhaust fan",
       "bounds": [
         0.8625,
         0.082,
@@ -154,15 +164,49 @@
         0.83,
         0.594
       ]
+    },
+    {
+      "id": "power_button",
+      "label": "Front power button",
+      "bounds": [
+        0.882,
+        0.038,
+        0.937,
+        0.072
+      ]
+    },
+    {
+      "id": "mains_cable",
+      "label": "Mains power cable",
+      "bounds": [
+        0.01,
+        0.874,
+        0.036,
+        0.912
+      ]
     }
   ],
   "steps": [
+    {
+      "id": "p01_power",
+      "instruction": "Press the power button on the front panel until the PC shuts down.",
+      "expected_action": "press",
+      "component_id": "power_button",
+      "explanation": "The power button asks the operating system to shut down. Wait until the fans and the lights stop: the machine is now off, but the PSU is still connected to the mains."
+    },
     {
       "id": "s01",
       "instruction": "Flip the PSU rocker switch at the rear of the case to O (off).",
       "expected_action": "toggle",
       "component_id": "psu_switch",
       "explanation": "The switch isolates mains power from the motherboard. The board still carries standby voltage while the switch is on, so nothing is touched before this."
+    },
+    {
+      "id": "p02_cable",
+      "instruction": "Unplug the mains cable from the PSU socket at the back of the case.",
+      "expected_action": "disconnect",
+      "component_id": "mains_cable",
+      "explanation": "With the switch at O the cable is the last live link. Pulling the plug removes mains power completely, so nothing inside the case can carry voltage."
     },
     {
       "id": "s02",
@@ -207,6 +251,13 @@
       "explanation": "The card draws up to 75 watts through the slot and the rest through this cable. The cable must come off before the card moves, or it drags the card and the socket."
     },
     {
+      "id": "s07b",
+      "instruction": "Unscrew the PCIe slot bracket screw at the back of the case.",
+      "expected_action": "remove",
+      "component_id": "gpu_bracket_screw",
+      "explanation": "The card's metal bracket is screwed to the rear of the case, so it stays held even with the slot latch open. The screw has to come out before the latch can free the card."
+    },
+    {
       "id": "s08",
       "instruction": "Press the retention latch at the back of the PCIe slot down.",
       "expected_action": "release",
@@ -225,7 +276,14 @@
       "instruction": "Seat the replacement card in the slot until the latch clicks.",
       "expected_action": "install",
       "component_id": "gpu_card",
-      "explanation": "Even pressure across both ends of the card seats all the contacts at once. The latch clicking confirms it is locked."
+      "explanation": "Even pressure across both ends of the card seats all the contacts at once. The latch clicking confirms the card is locked into the slot."
+    },
+    {
+      "id": "s10b",
+      "instruction": "Screw the PCIe slot bracket screw back in at the back of the case.",
+      "expected_action": "install",
+      "component_id": "gpu_bracket_screw",
+      "explanation": "The bracket screw holds the card's metal bracket to the rear of the case, so the card cannot lift or sag in its slot. It goes back in only once the card is seated."
     },
     {
       "id": "s11",
@@ -242,11 +300,53 @@
       "explanation": "Closing the case before power is restored keeps dust out and the airflow path intact."
     },
     {
+      "id": "s12a",
+      "instruction": "Screw the top-left panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_1",
+      "explanation": "Screwing them back one at a time keeps the panel aligned while it seats."
+    },
+    {
+      "id": "s12b",
+      "instruction": "Screw the top-right panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_2",
+      "explanation": "Each thumbscrew is tightened individually, same as taking them out only in reverse."
+    },
+    {
+      "id": "s12c",
+      "instruction": "Screw the bottom-right panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_3",
+      "explanation": "Thumbscrews stay captive in the panel, so they cannot roll into the case or get lost."
+    },
+    {
+      "id": "s12d",
+      "instruction": "Screw the bottom-left panel thumbscrew back in.",
+      "expected_action": "install",
+      "component_id": "side_screw_4",
+      "explanation": "With the last screw home the panel is held at all four corners again."
+    },
+    {
+      "id": "p13_cable",
+      "instruction": "Plug the mains cable back into the PSU socket.",
+      "expected_action": "connect",
+      "component_id": "mains_cable",
+      "explanation": "The cable goes in before the switch, so the PSU is powered from a known state and the socket is not loaded while it is being seated."
+    },
+    {
       "id": "s13",
       "instruction": "Flip the PSU power switch back to I (on).",
       "expected_action": "toggle",
       "component_id": "psu_switch",
       "explanation": "Power is restored only after every part is secured, so the card can be enumerated cleanly during startup."
+    },
+    {
+      "id": "p14_power",
+      "instruction": "Press the power button to start the PC.",
+      "expected_action": "press",
+      "component_id": "power_button",
+      "explanation": "The power button only works once the PSU switch is at I and the mains cable is plugged in. The fans spinning up confirm the machine is running again."
     }
   ],
   "hazard": {
@@ -254,5 +354,55 @@
     "message": "SIMULATED STATIC HAZARD: charge has built up on your wrist. Press Space to discharge before touching the card!",
     "response_window_ms": 6000,
     "correct_action": "discharge"
-  }
+  },
+  "fastener_cycle": {
+    "panel": "side_panel",
+    "fasteners": [
+      "side_screw_1",
+      "side_screw_2",
+      "side_screw_3",
+      "side_screw_4"
+    ]
+  },
+  "order_groups": [
+    {
+      "kind": "steps",
+      "steps": [
+        "s01",
+        "p02_cable"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s02",
+        "s03",
+        "s04",
+        "s05"
+      ]
+    },
+    {
+      "kind": "steps",
+      "steps": [
+        "s07",
+        "s07b"
+      ]
+    },
+    {
+      "kind": "steps",
+      "steps": [
+        "p13_cable",
+        "s13"
+      ]
+    },
+    {
+      "kind": "screws",
+      "steps": [
+        "s12a",
+        "s12b",
+        "s12c",
+        "s12d"
+      ]
+    }
+  ]
 }

@@ -2,45 +2,186 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
+/* ---------- typography ---------- */
+
+/* 17px root: every rem-based size, padding and gap grows with it, which is
+ * what makes the whole UI readable at normal viewing distance. The A-/A+
+ * control multiplies this value (see hooks/useA11y.js). */
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  @apply bg-gradient-to-b from-[#f8fbff] via-[#e7f0fb] to-[#d9e9fa] text-ink overflow-hidden;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  @apply bg-gradient-to-b from-[#f7fbff] via-[#e6f0fb] to-[#d6e7fa] text-ink overflow-hidden;
+  font-family: "Inter var", Inter, "Segoe UI Variable Text", "Segoe UI",
+    system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1, "kern" 1;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-weight: 700;
+}
+
+h2 {
+  font-weight: 650;
+}
+
+/* Numbers that line up in meters and counters. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Small uppercase section labels. */
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5c7392;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.8em;
+  font-weight: 650;
+  padding: 0.08em 0.42em;
+  border-radius: 0.35em;
+  border: 1px solid rgba(22, 36, 58, 0.18);
+  border-bottom-width: 2px;
+  background: #fff;
+  color: #2a3b55;
+}
+
+/* ---------- calm start screens ----------
+ * The welcome and setup screens sit on a soft, low-saturation gradient with
+ * a warm RED base (dusty rose -> pale terracotta -> warm cream, all light
+ * luminance) instead of the near-white of the task view, so the first thing
+ * a participant sees is easy on the eyes.  Every red here is desaturated
+ * and kept muted: a saturated red screen is a warning sign, not a welcome
+ * mat, but the base is dark enough that white cards still stand out.
+ * Static on purpose: no animation, nothing to disable. */
+.calm-bg {
+  background:
+    radial-gradient(48rem 32rem at 8% 6%, rgba(198, 108, 94, 0.5), transparent 62%),
+    radial-gradient(46rem 34rem at 96% 14%, rgba(214, 128, 112, 0.42), transparent 64%),
+    radial-gradient(54rem 38rem at 52% 108%, rgba(184, 106, 94, 0.38), transparent 62%),
+    linear-gradient(160deg, #e9cdc5 0%, #e3c2b9 50%, #efd6cc 100%);
+}
+
+html.hc .calm-bg {
+  background: #0a0a0c !important;
 }
 
 /* ---------- SVG scene animations ---------- */
 
-@keyframes spin { to { transform: rotate(360deg); } }
-.fan-spin, .fan-spin-slow {
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fan-spin,
+.fan-spin-slow {
   animation: spin 6s linear infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
-.fan-spin-slow { animation-duration: 9s; }
-.psu-off .fan-spin, .psu-off .fan-spin-slow { animation-play-state: paused; }
+
+.fan-spin-slow {
+  animation-duration: 9s;
+}
+
+.psu-off .fan-spin,
+.psu-off .fan-spin-slow,
+.power-off .fan-spin,
+.power-off .fan-spin-slow {
+  animation-play-state: paused;
+}
+
+/* The machine is off: the lighting and the port LEDs go dark, the power
+   button loses its accent ring. */
+.power-off #ram-stick-a2,
+.power-off #casefan-blades,
+.power-off #cooler-blades {
+  filter: saturate(0.35) brightness(0.85);
+}
+
+.comp.is-off .pwr-ring {
+  fill: #e2e8f0;
+  stroke: #94a3b8;
+}
+
+/* Unplugged mains plug hangs down and away from the socket. */
+.comp.is-unplugged {
+  transform: translate(-30px, 34px);
+}
 
 @keyframes pulse-stroke {
-  0%, 100% { stroke-opacity: 1; }
-  50% { stroke-opacity: 0.35; }
+
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+
+  50% {
+    stroke-opacity: 0.6;
+  }
 }
-.overlay-pulse { animation: pulse-stroke 1.6s ease-in-out infinite; }
+
+.overlay-pulse {
+  animation: pulse-stroke 1.6s ease-in-out infinite;
+}
 
 @keyframes charge-full {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
 }
-.charge-full { animation: charge-full 0.9s ease-in-out infinite; }
+
+.charge-full {
+  animation: charge-full 0.9s ease-in-out infinite;
+}
+
+/* the CRITICAL label under the full charge meter blinks with it */
+.charge-critical {
+  animation: charge-full 0.9s ease-in-out infinite;
+}
 
 /* screws fade and shrink away as each is undone (gradual disappearance) */
-.comp .screw, .comp .fscrew {
+.comp .screw,
+.comp .fscrew {
   transition: opacity 0.45s ease, transform 0.45s ease;
   transform-box: fill-box;
   transform-origin: center;
 }
-.comp.is-removed .screw, .comp.is-removed .fscrew {
+
+.comp.is-removed .screw,
+.comp.is-removed .fscrew {
   opacity: 0;
   transform: scale(0.3);
 }
@@ -48,27 +189,52 @@ body {
 /* Install steps: the part being seated shows as a translucent ghost in its
  * seated position, so the hitbox sits exactly where the overlay points
  * (the removed pose would leave an invisible, unreachable hitbox). */
-.comp.is-ghost { opacity: 0.45; }
-.comp.is-ghost .screw, .comp.is-ghost .fscrew { opacity: 1; transform: none; }
+.comp.is-ghost {
+  opacity: 0.45;
+}
+
+.comp.is-ghost .screw,
+.comp.is-ghost .fscrew {
+  opacity: 1;
+  transform: none;
+}
 
 /* generous invisible hitzones for the small parts */
-.hitzone { fill: transparent; }
+.hitzone {
+  fill: transparent;
+}
 
 /* The scene must always fit its pane: width+height 100% with the svg's
  * preserveAspectRatio="meet" letterboxes the drawing instead of letting a
  * wide window blow it up past the top and bottom edges (which clipped the
  * panel screws and the target overlay out of view). */
-#pc { width: 100%; height: 100%; }
+#pc {
+  width: 100%;
+  height: 100%;
+}
 
 /* RAM clips rotate open around their outer end */
-#dimm_clip_top .clip, #dimm_clip_bottom .clip {
+#dimm_clip_top .clip,
+#dimm_clip_bottom .clip {
   transition: transform 0.3s ease;
   transform-box: fill-box;
 }
-#dimm_clip_top .clip { transform-origin: 80% 100%; }
-#dimm_clip_bottom .clip { transform-origin: 80% 0%; }
-#dimm_clip_top.is-open .clip { transform: rotate(-60deg); }
-#dimm_clip_bottom.is-open .clip { transform: rotate(60deg); }
+
+#dimm_clip_top .clip {
+  transform-origin: 80% 100%;
+}
+
+#dimm_clip_bottom .clip {
+  transform-origin: 80% 0%;
+}
+
+#dimm_clip_top.is-open .clip {
+  transform: rotate(-60deg);
+}
+
+#dimm_clip_bottom.is-open .clip {
+  transform: rotate(60deg);
+}
 
 /* PCIe latch swings open */
 #pcie_latch .tab {
@@ -76,58 +242,652 @@ body {
   transform-box: fill-box;
   transform-origin: 20% 50%;
 }
-#pcie_latch.is-open .tab { transform: rotate(-70deg); }
+
+#pcie_latch.is-open .tab {
+  transform: rotate(-70deg);
+}
 
 /* RAM stick removal: slides up out of the slot and fades */
-#ram-stick-a2 { transition: transform 0.8s ease, opacity 0.8s ease; }
+#ram-stick-a2 {
+  transition: transform 0.8s ease, opacity 0.8s ease;
+}
+
 #dimm_a2.is-removed #ram-stick-a2 {
   transform: translate(70px, -190px) rotate(20deg);
   opacity: 0;
 }
 
 /* PSU rocker */
-#psu_switch .rocker { transition: transform 0.25s ease, fill 0.25s ease; }
-#psu_switch.is-off .rocker { transform: translateY(-33px); fill: #94a3b8; }
-#psu_switch .rocker-label-on { transition: opacity 0.2s ease; }
-#psu_switch.is-off .rocker-label-on { opacity: 0; }
-#psu_switch .rocker-label-off { transition: fill 0.2s ease; }
-#psu_switch.is-off .rocker-label-off { fill: #334155; }
+#psu_switch .rocker {
+  transition: transform 0.25s ease, fill 0.25s ease;
+}
+
+#psu_switch.is-off .rocker {
+  transform: translateY(-33px);
+  fill: #94a3b8;
+}
+
+#psu_switch .rocker-label-on {
+  transition: opacity 0.2s ease;
+}
+
+#psu_switch.is-off .rocker-label-on {
+  opacity: 0;
+}
+
+#psu_switch .rocker-label-off {
+  transition: fill 0.2s ease;
+}
+
+#psu_switch.is-off .rocker-label-off {
+  fill: #334155;
+}
 
 /* closed side panel */
-#case-panel { transition: transform 0.9s ease, opacity 0.9s ease; }
-#case-panel .panel-piece { fill: url(#g-panel); stroke: #9db8d6; stroke-width: 2; }
-#case-panel.is-removed { transform: translateX(-900px); opacity: 0; pointer-events: none; }
-#case-panel.is-held { opacity: 0.92; }
+#case-panel {
+  transition: transform 0.9s ease, opacity 0.9s ease;
+}
+
+#case-panel .panel-piece {
+  fill: url(#g-panel);
+  stroke: #9db8d6;
+  stroke-width: 2;
+}
+
+#case-panel.is-removed {
+  transform: translateX(-900px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#case-panel.is-held {
+  opacity: 0.92;
+}
 
 /* GPU removal */
-#gpu_card { transition: transform 0.8s ease, opacity 0.8s ease; }
-#gpu_card.is-removed { transform: translate(0, -170px) rotate(-4deg); opacity: 0; }
+#gpu_card {
+  transition: transform 0.8s ease, opacity 0.8s ease;
+}
+
+#gpu_card.is-removed {
+  transform: translate(0, -170px) rotate(-4deg);
+  opacity: 0;
+}
 
 /* GPU 8-pin: the PLUG separates from the socket and hangs loose */
-#gpu_power { transition: transform 0.7s ease; transform-box: fill-box; transform-origin: center; }
-#gpu_power.is-disconnected { transform: translate(46px, 118px) rotate(10deg); }
-#gpu_socket { transition: opacity 0.4s ease; }
-#gpu_power.is-disconnected ~ #gpu_socket { opacity: 1; }
+#gpu_power {
+  transition: transform 0.7s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#gpu_power.is-disconnected {
+  transform: translate(46px, 118px) rotate(10deg);
+}
+
+#gpu_socket {
+  transition: opacity 0.4s ease;
+}
+
+#gpu_power.is-disconnected~#gpu_socket {
+  opacity: 1;
+}
 
 /* fan wire plug pulls away from the header */
-#fan_header { transition: transform 0.7s ease; transform-box: fill-box; transform-origin: center; }
-#fan_header.is-disconnected { transform: translate(-34px, 52px) rotate(-14deg); }
+#fan_header {
+  transition: transform 0.7s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#fan_header.is-disconnected {
+  transform: translate(34px, 44px) rotate(12deg);
+}
 
 /* case fan removal */
-#case_fan { transition: transform 0.8s ease, opacity 0.8s ease; }
-#case_fan.is-removed { transform: translate(-140px, 0) rotate(10deg); opacity: 0; }
+#case_fan {
+  transition: transform 0.8s ease, opacity 0.8s ease;
+}
+
+/* lifted toward the viewer, out of the open side (never through the rear wall) */
+#case_fan {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#case_fan.is-removed {
+  transform: scale(1.5) rotate(8deg);
+  opacity: 0;
+}
 
 /* interactions */
-.comp { cursor: pointer; }
-.comp:hover { filter: brightness(1.07); }
-.comp:focus { outline: none; }
-.comp:focus-visible { outline: none; filter: brightness(1.07); }
-.comp:focus-visible rect, .comp:focus-visible circle { stroke: #f59e0b; stroke-width: 3; }
+.comp {
+  cursor: pointer;
+}
+
+.comp:hover {
+  filter: brightness(1.07);
+}
+
+.comp:focus {
+  outline: none;
+}
+
+.comp:focus-visible {
+  outline: none;
+  filter: brightness(1.07);
+}
+
+.comp:focus-visible rect,
+.comp:focus-visible circle {
+  stroke: #f59e0b;
+  stroke-width: 3;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .fan-spin, .fan-spin-slow { animation: none; }
-  .overlay-pulse, .charge-full { animation: none; stroke-opacity: 1; opacity: 1; }
-  #pc, #psu_switch .rocker, #dimm_clip_top .clip, #dimm_clip_bottom .clip,
-  #pcie_latch .tab, #ram-stick-a2, #case-panel, #gpu_card, #case_fan,
-  #gpu_power, #fan_header, .comp .screw, .comp .fscrew { transition: none; }
+
+  .fan-spin,
+  .fan-spin-slow {
+    animation: none;
+  }
+
+  .overlay-pulse,
+  .charge-full {
+    animation: none;
+    stroke-opacity: 1;
+    opacity: 1;
+  }
+
+  #pc,
+  #psu_switch .rocker,
+  #dimm_clip_top .clip,
+  #dimm_clip_bottom .clip,
+  #pcie_latch .tab,
+  #ram-stick-a2,
+  #case-panel,
+  #gpu_card,
+  #case_fan,
+  #gpu_power,
+  #fan_header,
+  .comp .screw,
+  .comp .fscrew {
+    transition: none;
+  }
 }
+
+/* ---------- High contrast mode (html.hc, toggled by useA11y) ----------
+ * Re-skins the chrome: black surfaces, white text, amber accent, strong
+ * borders.  The scene itself keeps its colors; the guidance text is what
+ * participants asked to read more easily. */
+html.hc body {
+  background: #000;
+  color: #fff;
+}
+
+html.hc [class*="bg-white"] {
+  background-color: #000 !important;
+}
+
+html.hc [class*="bg-slate"] {
+  background-color: #0a0a0a !important;
+}
+
+html.hc [class*="bg-gradient"] {
+  background: #000 !important;
+}
+
+html.hc [class*="text-ink"],
+html.hc [class*="text-muted"] {
+  color: #fff !important;
+}
+
+html.hc [class*="text-accentdeep"] {
+  color: #ffd75e !important;
+}
+
+html.hc [class*="border-slate"] {
+  border-color: #8f8f8f !important;
+}
+
+html.hc [class*="hover:bg-slate-50"]:hover {
+  background-color: #1c1c1c !important;
+}
+
+html.hc [class*="hover:bg-red-50"]:hover {
+  background-color: #2a0d0d !important;
+}
+
+/* ---------- Sound captions (accessibility) ---------- */
+.sound-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.sound-caption.sound-error {
+  background: rgba(153, 27, 27, 0.9);
+}
+
+.sound-caption.sound-hazard {
+  background: rgba(153, 27, 27, 0.95);
+}
+
+html.hc .sound-caption {
+  background: #000;
+  border: 1px solid #fff;
+}
+/* ---------- Colour-blind modes ----------
+ * Each mode is a colour matrix defined in index.html and applied to the
+ * whole document, so the UI, the schematic and the 3D canvas shift together.
+ * "mono" goes the other way: total colour blindness needs luminance, not
+ * hue, so it drops saturation and lifts local contrast instead.
+ */
+html.cb-rg {
+  filter: url(#cb-rg);
+}
+
+html.cb-by {
+  filter: url(#cb-by);
+}
+
+html.cb-mono {
+  filter: grayscale(1) contrast(1.08);
+}
+
+/* Colour-mode picker in the header: a native select, restyled to sit in the
+ * accessibility pill without looking like a form field. */
+.cb-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #16243a;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+  max-width: 8.4rem;
+}
+
+.cb-select:hover {
+  background: #fff;
+}
+
+.cb-select:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 1px;
+}
+
+html.hc .cb-select {
+  color: #fff;
+  background: #000;
+}
+
+html.hc .cb-select option {
+  color: #fff;
+  background: #000;
+}
+
+/* =====================================================================
+ * Study / accessibility additions
+ * ===================================================================== */
+
+/* ---------- keyboard focus: always visible, never colour-only ---------- */
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #16243a;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+/* ---------- hover label (3D) ---------- */
+.part-tip {
+  position: absolute;
+  z-index: 25;
+  max-width: 18rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  background: #0f1c2e;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.3;
+  pointer-events: none;
+  box-shadow: 0 6px 18px -8px rgba(9, 20, 35, 0.7);
+}
+
+.part-tip[hidden] {
+  display: none;
+}
+
+/* ---------- captions + footer ---------- */
+.caption-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 2.6rem;
+  transform: translateX(-50%);
+  z-index: 45;
+  max-width: min(46rem, 92vw);
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.7rem;
+  background: rgba(15, 23, 42, 0.94);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.app-footer {
+  flex-shrink: 0;
+}
+
+/* ---------- tool cursor (screwdriver) ---------- */
+.pc-pane[data-tool="screwdriver"],
+.pc-pane[data-tool="screwdriver"] canvas,
+.pc-pane[data-tool="screwdriver"] .comp {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 29l4-1 10-10-3-3L4 25z' fill='%23f59e0b' stroke='%23111' stroke-width='1.6'/%3E%3Cpath d='M15 13l3 3 9-9-3-3z' fill='%23cbd5e1' stroke='%23111' stroke-width='1.6'/%3E%3Cpath d='M3 29l1-4 3 3z' fill='%23111'/%3E%3C/svg%3E") 3 29, crosshair;
+}
+
+.pc-pane .toolbox,
+.pc-pane .toolbox *,
+.pc-pane button {
+  cursor: pointer !important;
+}
+
+/* ---------- Condition A: no target marking anywhere in the schematic ----------
+ * The seated "ghost" keeps its hitbox (a removed part must still be
+ * clickable) but is not drawn, so it cannot point at the answer. */
+#pc.cond-A .comp.is-ghost {
+  opacity: 0.001;
+}
+
+#pc.cond-A .overlay-box {
+  display: none;
+}
+
+/* the highlight marks a part, it must never be what gets clicked */
+.overlay-box {
+  pointer-events: none;
+}
+
+/* ---------- Reduced motion (the drawer switch) ---------- */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- High contrast, WCAG AAA ----------
+ * #0a0a0c background, #ffffff text, 2px white borders; yellow for links and
+ * emphasis (14:1 on the background).  The 3D toolbox keeps its own dark
+ * palette and is excluded from the colour override. */
+html.hc body {
+  background: #0a0a0c !important;
+  color: #ffffff !important;
+}
+
+html.hc [class*="bg-white"],
+html.hc [class*="bg-slate"],
+html.hc [class*="bg-sky"],
+html.hc [class*="bg-amber"],
+html.hc [class*="bg-emerald"],
+html.hc [class*="bg-red"],
+html.hc [class*="bg-ink"],
+html.hc [class*="bg-gradient"],
+html.hc [class*="bg-accent"] {
+  background: #0a0a0c !important;
+}
+
+html.hc :where(p, span, h1, h2, h3, h4, dt, dd, li, label, legend, button, a, kbd, strong, summary, option, select, input, div, footer):not(.toolbox *):not(.toolbox) {
+  color: #ffffff !important;
+}
+
+html.hc a {
+  color: #ffe14d !important;
+  text-decoration: underline;
+}
+
+html.hc :where(button, select, input, [role="switch"], a[class*="rounded"], section[class*="rounded"], aside, footer, header, dl, li[class*="border"], [role="dialog"], [class*="rounded-2xl"], [class*="rounded-xl"]):not(.toolbox *):not(.toolbox) {
+  border: 2px solid #ffffff !important;
+}
+
+html.hc [role="switch"][aria-checked="true"] {
+  background: #ffe14d !important;
+}
+
+html.hc [role="switch"] > span:not(.sr-only) {
+  background: #ffffff !important;
+  border: 2px solid #0a0a0c;
+}
+
+html.hc .manual-step.is-current {
+  border-color: #ffe14d !important;
+  outline: 3px solid #ffe14d;
+}
+
+html.hc [class*="text-accentdeep"],
+html.hc .eyebrow {
+  color: #ffe14d !important;
+}
+
+html.hc .part-tip,
+html.hc .caption-bar {
+  background: #0a0a0c;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+html.hc [class*="bg-ink/"] {
+  background: rgba(10, 10, 12, 0.88) !important;
+}
+
+html.hc .a11y-drawer {
+  border-left: 3px solid #ffffff;
+}
+
+html.hc .cb-select,
+html.hc select {
+  background: #0a0a0c;
+  color: #ffffff;
+}
+
+/* a heading that receives focus only so screen readers start at the dialog
+   title: no ring needed on a non-interactive element */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus,
+h3[tabindex="-1"]:focus {
+  outline: none;
+}
+
+html.hc kbd {
+  background: #0a0a0c !important;
+  border: 1px solid #ffffff !important;
+  color: #ffffff !important;
+}
+
+
+/* =====================================================================
+ * Dark mode (html.dark)
+ *
+ * A soft slate-navy theme, not the harsh black-and-white of High contrast:
+ * three surface levels, one hairline border colour, off-white text (≥ 11:1
+ * on the surfaces) and the blue accent lifted so it stays readable.  Rules
+ * match exact class tokens (class~=) so a hover: variant never re-colours
+ * the resting state.  The toolbox, the 2D schematic and the manual follow;
+ * the 3D room is a night scene already.
+ * ===================================================================== */
+html.dark {
+  color-scheme: dark;
+  --tb-bg: #0a1220;
+  --tb-border: rgba(148, 175, 215, 0.3);
+  --tb-btn: #16233a;
+  --tb-btn-border: rgba(148, 175, 215, 0.28);
+  --tb-text: #e6eefb;
+  --tb-label: #9db3d3;
+}
+
+html.dark body {
+  background: linear-gradient(180deg, #0b1322 0%, #101a2c 55%, #0d1626 100%);
+  color: #e7eefb;
+}
+
+html.dark .calm-bg {
+  /* Deep maroon, not navy: the dark theme keeps the red identity without
+   * glowing.  Dark enough that the light text and cards still read. */
+  background:
+    radial-gradient(48rem 32rem at 12% 8%, rgba(122, 44, 40, 0.4), transparent 60%),
+    radial-gradient(46rem 34rem at 90% 12%, rgba(96, 34, 32, 0.32), transparent 62%),
+    linear-gradient(160deg, #251315 0%, #1c0f11 55%, #160a0c 100%);
+}
+
+/* surfaces */
+html.dark [class~="bg-white"],
+html.dark [class~="hover:bg-white"]:hover {
+  background-color: #152033;
+}
+html.dark [class~="bg-white/85"] { background-color: rgba(18, 28, 46, 0.88); }
+html.dark [class~="bg-white/95"] { background-color: rgba(21, 32, 51, 0.96); }
+html.dark [class~="bg-slate-50"],
+html.dark [class~="bg-slate-50/80"],
+html.dark [class~="hover:bg-slate-50"]:hover { background-color: #1a2840; }
+html.dark [class~="bg-slate-100"],
+html.dark [class~="hover:bg-slate-100"]:hover { background-color: #202f4b; }
+html.dark [class~="bg-slate-300"] { background-color: #3a4c6c; }
+html.dark [class~="bg-slate-400"] { background-color: #566a8f; }
+html.dark [class~="bg-sky-50"] { background-color: #12263f; }
+html.dark [class~="hover:bg-sky-100"]:hover { background-color: #183250; }
+html.dark [class~="bg-amber-50"] { background-color: #2c2310; }
+html.dark [class~="bg-emerald-50"] { background-color: #0f2a21; }
+html.dark [class~="bg-red-50"],
+html.dark [class~="bg-red-50/95"],
+html.dark [class~="hover:bg-red-50"]:hover { background-color: #33151a; }
+html.dark [class~="bg-red-100"] { background-color: #3f1a20; }
+html.dark [class~="bg-ink"] { background-color: #2a3d5f; }
+
+/* soft top-of-page glow on the welcome and setup screens */
+html.dark [class~="from-[#e9f1ff]"],
+html.dark [class~="from-[#edf3ff]"] {
+  --tw-gradient-from: #17253d;
+  --tw-gradient-to: rgba(23, 37, 61, 0);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+/* The welcome and setup cards are arbitrary-value classes the generic
+ * surface overrides above cannot catch, and on the maroon backdrop a navy
+ * card reads as a mistake.  Warm them to match (panel-card is on both
+ * card sections; the inner boxes follow their card, not the app-wide navy). */
+html.dark [class~="bg-[#fffaf7]/95"] { background-color: rgba(37, 23, 24, 0.96); }
+html.dark section[class~="bg-[#fffaf7]/95"] { border-color: #4a2c2e; }
+html.dark [class~="from-[#f6ddd5]"] {
+  --tw-gradient-from: #33201f;
+  --tw-gradient-to: rgba(51, 32, 31, 0);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+html.dark .panel-card [class~="bg-white"],
+html.dark .panel-card [class~="bg-slate-50"],
+html.dark .panel-card [class~="bg-slate-50/80"],
+html.dark .panel-card [class~="bg-slate-100"],
+html.dark .panel-card [class~="hover:bg-slate-100"]:hover,
+html.dark .panel-card [class~="hover:bg-slate-50"]:hover { background-color: #2c1c1e; }
+html.dark .panel-card [class~="border-slate-200"],
+html.dark .panel-card [class~="border-slate-300"] { border-color: #4a3234; }
+
+/* borders */
+html.dark [class~="border-slate-200"],
+html.dark [class~="border-white/70"] { border-color: #2a3a57; }
+html.dark [class~="border-slate-300"] { border-color: #3a4d70; }
+html.dark [class~="hover:border-slate-400"]:hover { border-color: #5a7099; }
+html.dark [class~="border-sky-200"],
+html.dark [class~="border-sky-300"] { border-color: #28558a; }
+html.dark [class~="border-amber-200"],
+html.dark [class~="border-amber-300"] { border-color: #8a6a22; }
+html.dark [class~="border-emerald-200"] { border-color: #1f5f45; }
+html.dark [class~="border-red-200"] { border-color: #86303a; }
+html.dark [class~="border-accentdeep"] { border-color: #6ea3ff; }
+html.dark [class~="divide-slate-200"] > :not([hidden]) ~ :not([hidden]) { border-color: #2a3a57; }
+
+/* text */
+html.dark [class~="text-ink"],
+html.dark [class~="hover:text-ink"]:hover { color: #e7eefb; }
+html.dark [class~="text-muted"] { color: #a6b8d4; }
+html.dark [class~="text-accentdeep"],
+html.dark .eyebrow { color: #8fb9ff; }
+html.dark [class~="text-sky-900"] { color: #c3dffe; }
+html.dark [class~="text-amber-900"] { color: #ffdc94; }
+html.dark [class~="text-emerald-800"] { color: #8fe3b6; }
+html.dark [class~="text-red-600"],
+html.dark [class~="text-red-700"] { color: #ff9d9d; }
+html.dark .eyebrow { color: #8ea5c8; }
+
+/* the red Exit button and primary buttons keep their own colour; keep the
+   outline buttons' hover readable */
+html.dark button[class~="border-red-500"] { color: #ff9d9d; }
+
+/* form controls */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #111c30;
+  color: #e7eefb;
+  border-color: #3a4d70;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #7f93b3; }
+html.dark select option { background: #111c30; color: #e7eefb; }
+html.dark [class~="focus:border-accent"]:focus { border-color: #6ea3ff; }
+html.dark kbd { background: #202f4b; color: #e7eefb; border-color: #3a4d70; }
+
+/* manual: the step you are on */
+html.dark .manual-step.is-current { background-color: #12263f; border-color: #6ea3ff; }
+html.dark .review-callout { background-color: #2c2310; border-color: #8a6a22; }
+
+/* the toolbox is themed through the --tb-* variables above; give it a
+   hairline so it reads against the dark page */
+html.dark .pc-pane .toolbox { box-shadow: 0 0 0 1px rgba(148, 175, 215, 0.18), 0 18px 40px -16px rgba(0, 0, 0, 0.8); }
+
+/* the 2D schematic is drawn in light colours: dim it as a whole */
+html.dark #pc {
+  filter: brightness(0.66) contrast(1.08) saturate(0.95);
+}
+html.dark #pc.cond-A,
+html.dark #pc { background: transparent; }
+
+html.dark .a11y-drawer { background-color: #121c2f; }

@@ -34,10 +34,10 @@ While the hazard is active and unanswered, the same discharge resolves it
 | module | job | knows about the browser? |
 |---|---|---|
 | `project11/models.py` | data classes: Condition, Procedure, Step, Event | no |
-| `project11/procedure_loader.py` | load + validate procedure JSON, clear errors | no |
+|  `project11/models.py` (loader half) | load + validate procedure JSON, clear errors | no |
 | `project11/scheduler.py` | pause-aware timers and elapsed time | no |
-| `project11/hazard.py` | scripted hazard state machine | no |
-| `project11/secondary_task.py` | static-charge build-up (15 s), discharge | no |
+|  `project11/static.py` (hazard half) | scripted hazard state machine | no |
+|  `project11/static.py` (meter half) | static-charge build-up (15 s), discharge | no |
 | `project11/event_logger.py` | the ONLY writer of experiment events | no |
 | `project11/controller.py` | task/session rules, one engine for A/B/C | no |
 | `webapp/server.py` | thin FastAPI adapter; serves the built frontend | yes |

@@ -1,4 +1,7 @@
 """Scheduler: owns active timers, supports pause/resume (R04)."""
+
+# Picks the next condition. The technical term is 'balanced allocation';
+# the implementation is a counter and a coin flip.
 import time
 from typing import Callable, Dict, Optional
 
@@ -16,6 +19,14 @@ class Scheduler:
         self._paused_at: Optional[int] = None
         self._total_paused_ms: int = 0
         self._session_start: int = clock()
+
+    @property
+    def paused(self) -> bool:
+        return self._paused_at is not None
+
+    def frozen_now(self) -> int:
+        """The clock, but standing still while paused."""
+        return self._paused_at if self._paused_at is not None else self._clock()
 
     def elapsed_ms(self) -> int:
         if self._paused_at is not None:

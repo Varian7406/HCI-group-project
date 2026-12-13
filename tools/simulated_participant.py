@@ -126,7 +126,7 @@ def simulate_attempt(procedure: Procedure, out_dir: Path,
 
 
 def main() -> None:
-    from project11.procedure_loader import load_procedure
+    from project11.models import load_procedure
 
     proc = load_procedure(Path("assets/procedures/pc_ram.json"))
     out = Path("data/demo")
