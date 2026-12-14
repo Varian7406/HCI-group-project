@@ -1,5 +1,11 @@
 # Project 11 — One Step at a Time
 
+## Repository Link
+
+https://github.com/Varian7406/HCI-group-project
+
+## Description
+
 A local web simulation comparing three guidance conditions for a
 simulated maintenance-guidance experiment. The tkinter desktop app has
 been removed; the web app is the only interface.
